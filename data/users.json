@@ -1,0 +1,14 @@
+{
+  "pzzayaaaa": {
+    "username": "pzzayaaaa",
+    "nickname": "暴走天竺鼠",
+    "password_hash": "e9e44acdf75e263b7bf639b06fed569ba4f7f521b1d84580d2a23e2d9e0f9b61",
+    "salt": "fd1328639fec24ae72688bd5768c0224"
+  },
+  "123": {
+    "username": "123",
+    "nickname": "啞啞",
+    "salt": "440144a23087102e2776ada57e14cdba",
+    "password_hash": "a3d53c19688ff3555c8e8c0599eb258f6cb35b43d5efc13240cac9b08ef22900"
+  }
+}

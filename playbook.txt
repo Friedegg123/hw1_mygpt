@@ -1,0 +1,46 @@
+# Project Playbook: Personal ChatGPT Web App (HW01)
+
+## 1. Project Goal
+Develop a custom ChatGPT-like web application that allows users to interact with various LLMs via API, featuring customizable parameters and real-time streaming response.
+
+## 2. Core Features (Assignment Requirements)
+1. Model Selection: Support multiple models (e.g., via Groq: Llama-3.3-70B, Kimi-k2).
+2. System Prompt Customization: Users can define the AI's persona/behavior.
+3. API Parameter Control: Users can adjust 'temperature', 'max_tokens', and 'top_p' via UI.
+4. Streaming Output: Implementation of real-time word-by-word text rendering.
+5. Conversation Memory: Maintain a short-term chat history context for each session.
+
+## 3. Tech Stack
+- Backend: Python (FastAPI)
+- API Provider: Groq API (OpenAI-compatible SDK)
+- Frontend: HTML5 / Tailwind CSS / Vanilla JavaScript (for simplicity) or Next.js
+- Streaming: Server-Sent Events (SSE) or FastAPI StreamingResponse
+
+## 4. Implementation Logic for Copilot
+### A. Backend (FastAPI + Groq)
+- Use `openai` python library to connect to Groq endpoint (https://api.groq.com/openai/v1).
+- Create a POST endpoint `/chat` that accepts:
+    - `model` (str)
+    - `system_prompt` (str)
+    - `messages` (list of dicts: role/content)
+    - `temperature` (float)
+- Return a `StreamingResponse` that iterates through the API generator chunks.
+
+### B. Frontend (UI & State)
+- Maintain a global variable `chatHistory = []`.
+- Implement a `fetch` function using `ReadableStream` to handle the streaming response.
+- UI Components:
+    - A Sidebar containing:
+        - Dropdown for model selection.
+        - Textarea for System Prompt.
+        - Slider for Temperature (0.0 - 1.0).
+    - A Chat Window showing user and assistant messages.
+
+## 5. Security & Best Practices
+- Load API Key from a `.env` file using `python-dotenv`.
+- Do not expose the API Key in the frontend code.
+- Limit chat history length to the last 10 messages to manage token usage.
+
+## 6. Prompting Instructions for Copilot
+When I ask you to "implement the backend," refer to the FastAPI logic above.
+When I ask to "build the frontend," create a clean UI with Tailwind and handle the fetch stream.

@@ -1,0 +1,2454 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>極簡 AI 對話</title>
+    <style>
+        :root {
+            --bg: #ececec;
+            --panel: #f5f5f5;
+            --surface: #ffffff;
+            --text: #202124;
+            --muted: #6f7278;
+            --line: #dedede;
+            --line-strong: #cfcfcf;
+            --chip: #f1f1f1;
+            --shadow: 0 1px 4px rgba(24, 24, 24, 0.06);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            height: 100%;
+            overflow: hidden;
+            color: var(--text);
+            background: var(--bg);
+            font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: 250px 1fr;
+            height: 100vh;
+            transition: grid-template-columns 0.2s ease;
+        }
+
+        .layout.sidebar-collapsed {
+            grid-template-columns: 0 1fr;
+        }
+
+        .sidebar {
+            border-right: 1px solid var(--line);
+            background: var(--panel);
+            padding: 14px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            width: 250px;
+            overflow: hidden;
+            min-height: 0;
+            transition: width 0.2s ease, padding 0.2s ease, opacity 0.2s ease;
+        }
+
+        .layout.sidebar-collapsed .sidebar {
+            width: 0;
+            padding: 0;
+            border-right: 0;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .sidebar-scroll {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            overflow-x: hidden;
+            scrollbar-gutter: stable;
+            padding-bottom: 8px;
+        }
+
+        .side-title {
+            font-size: 12px;
+            color: var(--muted);
+            padding: 4px 8px;
+        }
+
+        .side-item {
+            width: 100%;
+            border: 0;
+            background: transparent;
+            color: var(--muted);
+            font-size: 12px;
+            text-align: left;
+            padding: 8px 10px;
+            border-radius: 10px;
+            cursor: default;
+        }
+
+        .side-control {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            padding: 4px 8px;
+        }
+
+        .side-control label {
+            font-size: 11px;
+            color: var(--muted);
+        }
+
+        .side-control input,
+        .side-control select,
+        .side-control textarea,
+        .side-control button {
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            background: var(--surface);
+            color: var(--text);
+            font-size: 12px;
+            padding: 8px 9px;
+        }
+
+        .side-control textarea {
+            resize: none;
+            min-height: 200px;
+        }
+
+        .persona-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 6px;
+        }
+
+        .avatar-preview {
+            width: 120px;
+            height: 120px;
+            border: 1px solid var(--line);
+            border-radius: 20px;
+            background: var(--surface);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            color: var(--muted);
+            font-size: 11px;
+        }
+
+        .avatar-preview img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .hint-text {
+            font-size: 11px;
+            color: var(--muted);
+            line-height: 1.45;
+        }
+
+        .range-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .range-row input {
+            flex: 1;
+        }
+
+        .range-value {
+            min-width: 32px;
+            text-align: right;
+            font-size: 11px;
+            color: var(--muted);
+        }
+
+        .side-item.active {
+            color: var(--text);
+            background: #e7e7e7;
+        }
+
+        .main {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        .topbar {
+            height: 62px;
+            border-bottom: 1px solid var(--line);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 22px;
+        }
+
+        .top-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .sidebar-toggle-btn {
+            width: 30px;
+            height: 30px;
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            background: var(--surface);
+            color: var(--muted);
+            font-size: 14px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .brand {
+            font-size: 17px;
+            font-weight: 520;
+        }
+
+        .model-select {
+            border: 1px solid var(--line);
+            background: var(--surface);
+            color: var(--text);
+            border-radius: 10px;
+            padding: 8px 10px;
+            font-size: 13px;
+        }
+
+        .top-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-light,
+        .btn-dark {
+            border-radius: 999px;
+            font-size: 12px;
+            padding: 8px 14px;
+            border: 1px solid transparent;
+        }
+
+        .btn-light {
+            background: var(--surface);
+            color: var(--text);
+            border-color: var(--line);
+        }
+
+        .btn-dark {
+            background: #111;
+            color: #fff;
+        }
+
+        .auth-user {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 4px 4px 4px 12px;
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            background: var(--surface);
+        }
+
+        .auth-nickname {
+            font-size: 12px;
+            color: var(--text);
+            max-width: 140px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .auth-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(17, 17, 17, 0.38);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 50;
+        }
+
+        .auth-dialog {
+            width: min(420px, 100%);
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: 18px;
+            box-shadow: 0 18px 50px rgba(17, 17, 17, 0.18);
+            padding: 18px;
+        }
+
+        .auth-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+
+        .auth-title {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .auth-close {
+            width: 30px;
+            height: 30px;
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            background: var(--surface);
+            color: var(--muted);
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        .auth-tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        .auth-tab {
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            background: var(--panel);
+            color: var(--muted);
+            padding: 10px 12px;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        .auth-tab.active {
+            background: #111;
+            color: #fff;
+            border-color: #111;
+        }
+
+        .auth-form {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .auth-field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .auth-field label {
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        .auth-field input {
+            width: 100%;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            background: var(--surface);
+            color: var(--text);
+            font-size: 14px;
+            padding: 10px 12px;
+        }
+
+        .auth-message {
+            min-height: 18px;
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        .auth-message.error {
+            color: #b42318;
+        }
+
+        .auth-submit {
+            width: 100%;
+            border: 0;
+            border-radius: 12px;
+            background: #111;
+            color: #fff;
+            font-size: 14px;
+            padding: 11px 14px;
+            cursor: pointer;
+        }
+
+        .auth-submit:disabled {
+            opacity: 0.65;
+            cursor: not-allowed;
+        }
+
+        .content {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .scroll-area {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+
+        .center-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            gap: 22px;
+        }
+
+        .prompt-title {
+            font-size: clamp(26px, 3.5vw, 36px);
+            font-weight: 500;
+            letter-spacing: 1px;
+            color: #303236;
+            margin: 0;
+        }
+
+        .composer-wrap {
+            width: min(760px, 94%);
+        }
+
+        .bottom-bar {
+            border-top: 1px solid var(--line);
+            background: var(--bg);
+            padding: 14px 18px;
+            display: flex;
+            justify-content: center;
+            flex-shrink: 0;
+            position: sticky;
+            bottom: 0;
+            z-index: 4;
+        }
+
+        .composer {
+            width: 100%;
+            display: grid;
+            grid-template-columns: 34px 1fr auto;
+            align-items: center;
+            gap: 8px;
+            background: var(--surface);
+            border: 1px solid var(--line-strong);
+            border-radius: 999px;
+            box-shadow: var(--shadow);
+            padding: 6px 8px;
+        }
+
+        .icon-btn {
+            width: 28px;
+            height: 28px;
+            border-radius: 999px;
+            border: 0;
+            background: transparent;
+            color: var(--muted);
+            font-size: 18px;
+            line-height: 1;
+            cursor: pointer;
+        }
+
+        .icon-btn.active {
+            background: #111;
+            color: #fff;
+        }
+
+        .icon-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .composer input {
+            border: 0;
+            outline: none;
+            background: transparent;
+            width: 100%;
+            color: var(--text);
+            font-size: 14px;
+            padding: 4px 2px;
+        }
+
+        .composer input::placeholder {
+            color: #a0a3aa;
+        }
+
+        .send-btn {
+            border: 1px solid var(--line);
+            background: #f8f8f8;
+            color: #404246;
+            border-radius: 999px;
+            font-size: 12px;
+            padding: 6px 12px;
+            min-width: 66px;
+            cursor: pointer;
+        }
+
+        .send-btn:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        .status-line {
+            margin-top: 10px;
+            font-size: 12px;
+            color: var(--muted);
+            text-align: center;
+            min-height: 18px;
+        }
+
+        .action-btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+
+        .chat-list {
+            width: min(920px, 94%);
+            margin: 0 auto 20px;
+            display: none;
+            padding-bottom: 20px;
+        }
+
+        body.has-chat .chat-list {
+            display: block;
+        }
+
+        body.has-chat .center-area {
+            flex: 0 0 auto;
+            justify-content: flex-start;
+            padding-top: 24px;
+            gap: 12px;
+        }
+
+        body.has-chat .prompt-title {
+            font-size: 18px;
+            color: var(--muted);
+            letter-spacing: 0;
+        }
+
+        .msg {
+            display: flex;
+            margin-bottom: 12px;
+        }
+
+        .msg.user {
+            justify-content: flex-end;
+        }
+
+        .msg.assistant {
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .assistant-avatar {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            overflow: hidden;
+            border: 1px solid var(--line);
+            background: var(--surface);
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .assistant-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .assistant-avatar-fallback {
+            font-size: 11px;
+            color: var(--muted);
+        }
+
+        .assistant-stack {
+            max-width: min(760px, 88vw);
+        }
+
+        .bubble-header {
+            font-size: 12px;
+            color: var(--muted);
+            margin-bottom: 6px;
+        }
+
+        .bubble {
+            max-width: min(720px, 88vw);
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            padding: 11px 14px;
+            line-height: 1.55;
+            white-space: pre-wrap;
+            word-break: break-word;
+            box-shadow: var(--shadow);
+        }
+
+        .bubble-text {
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .msg-actions {
+            margin-top: 8px;
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        .copy-btn {
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            background: var(--surface);
+            color: var(--muted);
+            font-size: 11px;
+            padding: 4px 10px;
+            cursor: pointer;
+        }
+
+        .msg.user .bubble {
+            background: var(--chip);
+        }
+
+        /* ── Room list styles ────────────────────────────── */
+        .side-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 4px 8px;
+        }
+
+        .side-header-actions {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .side-panel {
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            background: #f9f9f9;
+            margin: 4px 8px;
+            padding: 8px;
+        }
+
+        .panel-toggle {
+            width: 100%;
+            border: 0;
+            background: transparent;
+            color: var(--text);
+            padding: 2px 2px 6px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .panel-arrow {
+            color: var(--muted);
+            font-size: 11px;
+        }
+
+        .panel-body {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .side-panel.collapsed .panel-body {
+            display: none;
+        }
+
+        .side-panel .side-control {
+            padding: 0;
+        }
+
+        .new-room-btn {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border: 1px solid var(--line);
+            background: var(--surface);
+            color: var(--text);
+            font-size: 16px;
+            line-height: 1;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .new-room-btn:hover {
+            background: #e7e7e7;
+        }
+
+        .room-list {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            overflow-y: auto;
+            max-height: 260px;
+            padding: 0 4px;
+        }
+
+        .room-item {
+            display: flex;
+            align-items: center;
+            border-radius: 10px;
+            padding: 2px 4px 2px 6px;
+        }
+
+        .room-item.active {
+            background: #e7e7e7;
+        }
+
+        .room-name-btn {
+            flex: 1;
+            border: 0;
+            background: transparent;
+            color: var(--muted);
+            font-size: 12px;
+            text-align: left;
+            padding: 7px 2px;
+            cursor: pointer;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            min-width: 0;
+        }
+
+        .room-item.active .room-name-btn {
+            color: var(--text);
+        }
+
+        .room-del-btn {
+            flex-shrink: 0;
+            width: 20px;
+            height: 20px;
+            border: 0;
+            background: transparent;
+            color: var(--muted);
+            font-size: 15px;
+            line-height: 1;
+            cursor: pointer;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.1s;
+        }
+
+        .room-edit-btn {
+            flex-shrink: 0;
+            width: 20px;
+            height: 20px;
+            border: 0;
+            background: transparent;
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1;
+            cursor: pointer;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.1s;
+        }
+
+        .room-item:hover .room-edit-btn,
+        .room-item:hover .room-del-btn {
+            opacity: 1;
+        }
+
+        .side-divider {
+            border-top: 1px solid var(--line);
+            margin: 4px 8px;
+        }
+
+        .selection-ask-btn {
+            position: fixed;
+            z-index: 20;
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            background: #111;
+            color: #fff;
+            font-size: 12px;
+            padding: 6px 12px;
+            box-shadow: var(--shadow);
+            cursor: pointer;
+            display: none;
+        }
+
+        .selection-ask-btn.visible {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* 打字機效果動畫 */
+        .typewriter-cursor::after {
+            content: '|';
+            animation: blink 1s infinite;
+            color: var(--muted);
+        }
+
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0; }
+        }
+
+        /* 快捷指令樣式 */
+        .shortcut-hint {
+            position: fixed;
+            bottom: 120px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            padding: 8px 12px;
+            box-shadow: var(--shadow);
+            font-size: 12px;
+            color: var(--muted);
+            z-index: 30;
+            max-width: 300px;
+            display: none;
+        }
+
+        .shortcut-hint.visible {
+            display: block;
+        }
+
+        /* 搜尋功能樣式 */
+        .search-container {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .search-input {
+            width: 200px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--surface);
+            color: var(--text);
+            font-size: 12px;
+            padding: 6px 8px;
+            transition: width 0.2s ease;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: #007acc;
+            width: 250px;
+        }
+
+        .search-results {
+            position: absolute;
+            top: 100%;
+            right: 0;
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            box-shadow: var(--shadow);
+            max-width: 400px;
+            max-height: 300px;
+            overflow-y: auto;
+            z-index: 40;
+            display: none;
+        }
+
+        .search-results.visible {
+            display: block;
+        }
+
+        .search-result-item {
+            padding: 8px 12px;
+            border-bottom: 1px solid var(--line);
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .search-result-item:hover {
+            background: var(--chip);
+        }
+
+        .search-result-item:last-child {
+            border-bottom: none;
+        }
+
+        .search-highlight {
+            background: yellow;
+            color: black;
+        }
+
+        .search-result-meta {
+            color: var(--muted);
+            font-size: 10px;
+            margin-top: 2px;
+        }
+
+        @media (max-width: 900px) {
+            .layout {
+                grid-template-columns: 1fr;
+            }
+
+            .sidebar {
+                display: flex;
+                flex-direction: column;
+                width: 100%;
+                max-height: 48vh;
+                border-right: 0;
+                border-bottom: 1px solid var(--line);
+            }
+
+            .layout.sidebar-collapsed .sidebar {
+                max-height: 0;
+                border-bottom: 0;
+            }
+
+            .side-title {
+                grid-column: 1 / -1;
+            }
+
+            .topbar {
+                padding: 0 12px;
+            }
+
+            .top-left {
+                max-width: 70%;
+            }
+
+            .model-select {
+                max-width: 100%;
+            }
+
+            .top-actions {
+                gap: 6px;
+            }
+
+            .btn-light,
+            .btn-dark {
+                padding: 7px 10px;
+            }
+
+        }
+    </style>
+</head>
+<body>
+    <div id="layoutRoot" class="layout">
+        <aside class="sidebar" aria-label="功能欄位">
+            <div class="side-header">
+                <span class="side-title">聊天室</span>
+                <div class="side-header-actions">
+                    <button id="toggleSidebarBtnInSidebar" class="sidebar-toggle-btn" type="button" title="收起側欄">◂</button>
+                    <button id="newRoomBtn" class="new-room-btn" type="button" title="新增聊天室">＋</button>
+                </div>
+            </div>
+
+            <div class="sidebar-scroll">
+                <div id="roomList" class="room-list"></div>
+
+                <div class="side-divider"></div>
+
+                <div class="side-control">
+                    <label for="systemPrompt">系統提示</label>
+                    <textarea id="systemPrompt" aria-label="系統提示">你是一個友善、專業的AI助手，請以繁體中文清楚回答。</textarea>
+                </div>
+
+                <section id="personaPanel" class="side-panel">
+                    <button id="personaPanelToggle" class="panel-toggle" type="button" aria-expanded="true" aria-controls="personaPanelBody">
+                        <span>人設管理與角色</span>
+                        <span id="personaPanelArrow" class="panel-arrow">▾</span>
+                    </button>
+
+                    <div id="personaPanelBody" class="panel-body">
+                        <div class="side-control">
+                            <label for="personaSelect">人設管理</label>
+                            <select id="personaSelect" aria-label="人設選擇"></select>
+                            <input id="personaName" type="text" placeholder="人設名稱 (例如: 英文家教)" aria-label="人設名稱" />
+                            <div class="persona-actions">
+                                <button id="newPersonaBtn" type="button">新增角色</button>
+                                <button id="savePersonaBtn" type="button">儲存/更新</button>
+                                <button id="deletePersonaBtn" type="button">刪除</button>
+                            </div>
+                        </div>
+
+                        <div class="side-control">
+                            <label for="characterName">角色顯示名稱</label>
+                            <input id="characterName" type="text" maxlength="24" placeholder="例如：小美" aria-label="角色顯示名稱" />
+                            <label for="avatarUpload">角色頭像</label>
+                            <input id="avatarUpload" type="file" accept="image/*" aria-label="角色頭像上傳" />
+                            <div id="avatarPreview" class="avatar-preview">無頭像</div>
+                            <button id="clearAvatarBtn" type="button">移除頭像</button>
+                            <div class="hint-text">可上傳人物照片作為聊天頭像。建議使用小於 1.5MB 的正方形圖片。</div>
+                        </div>
+                    </div>
+                </section>
+
+                <div class="side-control">
+                    <label for="temperature">溫度</label>
+                    <input id="temperature" type="number" min="0" max="2" step="0.1" value="0.7" aria-label="溫度" />
+                </div>
+
+                <div class="side-control">
+                    <label for="maxTokens">最大 tokens</label>
+                    <input id="maxTokens" type="number" min="100" max="4096" step="100" value="1024" aria-label="最大 tokens" />
+                </div>
+
+                <div class="side-control">
+                    <label for="clearButton">對話管理</label>
+                    <button id="clearButton" type="button">清除目前對話</button>
+                </div>
+            </div>
+        </aside>
+
+        <main class="main">
+            <header class="topbar">
+                <div class="top-left">
+                    <button id="toggleSidebarBtnTop" class="sidebar-toggle-btn" type="button" title="收起或展開側欄">☰</button>
+                    <span class="brand">Mygpt</span>
+                    <select id="modelSelect" class="model-select" aria-label="模型選擇">
+                        <option value="llama-3.3-70b-versatile">載入中...</option>
+                    </select>
+                </div>
+                <div class="top-actions">
+                    <div class="search-container">
+                        <input id="searchInput" class="search-input" type="text" placeholder="搜尋對話內容..." />
+                        <button id="searchButton" class="btn-light" type="button">🔍</button>
+                        <div id="searchResults" class="search-results"></div>
+                    </div>
+                    <button id="loginButton" class="btn-dark" type="button">登入</button>
+                    <button id="registerButton" class="btn-light" type="button">免費註冊</button>
+                    <div id="authUserBox" class="auth-user" hidden>
+                        <span id="authNickname" class="auth-nickname"></span>
+                        <button id="logoutButton" class="btn-light" type="button">登出</button>
+                    </div>
+                </div>
+            </header>
+
+            <section class="content">
+                <div class="scroll-area">
+                    <div class="center-area">
+                        <h1 class="prompt-title">請問問題</h1>
+                    </div>
+                    <div id="chatMessages" class="chat-list" aria-live="polite"></div>
+                </div>
+
+                <div class="bottom-bar">
+                    <div class="composer-wrap">
+                        <form id="messageForm" class="composer" autocomplete="off">
+                            <button id="voiceInputButton" class="icon-btn" type="button" aria-label="語音輸入" title="語音輸入">🎤</button>
+                            <input id="messageInput" type="text" placeholder="提問時請簡短清楚 (輸入 / 查看快捷指令)" />
+                            <button id="sendButton" class="send-btn" type="submit">送出</button>
+                        </form>
+                        <div id="statusLine" class="status-line"></div>
+                        <div class="action-row">
+                            <button id="stopButton" class="action-btn" type="button" disabled>停止生成</button>
+                            <button id="regenerateButton" class="action-btn" type="button">重新產生回覆</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <button id="selectionAskBtn" class="selection-ask-btn" type="button">詢問這段</button>
+    <div id="shortcutHint" class="shortcut-hint"></div>
+
+    <script>
+        const STORAGE_KEYS = {
+            rooms: 'mygpt_rooms',
+            settings: 'mygpt_settings',
+            personas: 'mygpt_personas',
+            authUser: 'mygpt_auth_user',
+            uiState: 'mygpt_ui_state'
+        };
+
+        // rooms: [{ id, title, history: [{role, content}] }]
+        let rooms = [];
+        let currentRoomId = null;
+        let isStreaming = false;
+        let abortController = null;
+        let selectedChatText = '';
+        let personas = [];
+        let currentUser = null;
+        let recognition = null;
+        let isListening = false;
+        let speechRecognitionSupported = false;
+        let pendingPersonaAvatarDataUrl = '';
+        let sidebarCollapsed = false;
+        let personaPanelCollapsed = false;
+        let typewriterSpeed = 20; // 打字機速度(毫秒)
+        let currentSearchResults = [];
+        let 現在是新增模式 = false; // 追蹤是否正在新增模式
+
+        const elements = {
+            layoutRoot: document.getElementById('layoutRoot'),
+            chatMessages: document.getElementById('chatMessages'),
+            messageInput: document.getElementById('messageInput'),
+            voiceInputButton: document.getElementById('voiceInputButton'),
+            sendButton: document.getElementById('sendButton'),
+            stopButton: document.getElementById('stopButton'),
+            regenerateButton: document.getElementById('regenerateButton'),
+            modelSelect: document.getElementById('modelSelect'),
+            systemPrompt: document.getElementById('systemPrompt'),
+            personaSelect: document.getElementById('personaSelect'),
+            personaName: document.getElementById('personaName'),
+            characterName: document.getElementById('characterName'),
+            avatarUpload: document.getElementById('avatarUpload'),
+            avatarPreview: document.getElementById('avatarPreview'),
+            clearAvatarBtn: document.getElementById('clearAvatarBtn'),
+            newPersonaBtn: document.getElementById('newPersonaBtn'),
+            savePersonaBtn: document.getElementById('savePersonaBtn'),
+            deletePersonaBtn: document.getElementById('deletePersonaBtn'),
+            temperature: document.getElementById('temperature'),
+            maxTokens: document.getElementById('maxTokens'),
+            statusLine: document.getElementById('statusLine'),
+            clearButton: document.getElementById('clearButton'),
+            messageForm: document.getElementById('messageForm'),
+            newRoomBtn: document.getElementById('newRoomBtn'),
+            toggleSidebarBtnTop: document.getElementById('toggleSidebarBtnTop'),
+            toggleSidebarBtnInSidebar: document.getElementById('toggleSidebarBtnInSidebar'),
+            roomList: document.getElementById('roomList'),
+            personaPanel: document.getElementById('personaPanel'),
+            personaPanelToggle: document.getElementById('personaPanelToggle'),
+            personaPanelArrow: document.getElementById('personaPanelArrow'),
+            selectionAskBtn: document.getElementById('selectionAskBtn'),
+            loginButton: document.getElementById('loginButton'),
+            registerButton: document.getElementById('registerButton'),
+            logoutButton: document.getElementById('logoutButton'),
+            authUserBox: document.getElementById('authUserBox'),
+            authNickname: document.getElementById('authNickname'),
+            searchInput: document.getElementById('searchInput'),
+            searchButton: document.getElementById('searchButton'),
+            searchResults: document.getElementById('searchResults'),
+            shortcutHint: document.getElementById('shortcutHint')
+        };
+
+        const DEFAULT_PERSONAS = [
+            {
+                id: 'persona-friendly',
+                name: '友善助理',
+                prompt: '你是一個友善、專業的AI助手，請以繁體中文清楚回答。',
+                characterName: '友善助理',
+                avatarDataUrl: ''
+            },
+            {
+                id: 'persona-teacher',
+                name: '耐心老師',
+                prompt: '你是一位耐心的老師，會用循序漸進方式解釋，先講重點再舉例，最後給練習題。請使用繁體中文。',
+                characterName: '耐心老師',
+                avatarDataUrl: ''
+            },
+            {
+                id: 'persona-code',
+                name: '程式教練',
+                prompt: '你是一位資深程式教練，回答時先說做法，再給可執行範例與注意事項，保持簡潔。請使用繁體中文。',
+                characterName: '程式教練',
+                avatarDataUrl: ''
+            }
+        ];
+
+        function generatePersonaId() {
+            return 'persona-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+        }
+
+        function getScopedStorageKey(baseKey) {
+            if (!currentUser || !currentUser.username) {
+                return baseKey;
+            }
+            return baseKey + ':' + currentUser.username;
+        }
+
+        function writeScopedStorage(baseKey, value) {
+            if (!currentUser) {
+                return;
+            }
+            localStorage.setItem(getScopedStorageKey(baseKey), JSON.stringify(value));
+        }
+
+        function readScopedStorage(baseKey) {
+            if (!currentUser) {
+                return null;
+            }
+            const raw = localStorage.getItem(getScopedStorageKey(baseKey));
+            if (!raw) {
+                return null;
+            }
+            try {
+                return JSON.parse(raw);
+            } catch {
+                return null;
+            }
+        }
+
+        function normalizeAuthUser(user) {
+            if (!user || typeof user.username !== 'string' || typeof user.nickname !== 'string') {
+                return null;
+            }
+
+            const username = user.username.trim().toLowerCase();
+            const nickname = user.nickname.trim();
+            if (!username || !nickname) {
+                return null;
+            }
+
+            return { username, nickname };
+        }
+
+        function persistAuthUser() {
+            if (currentUser) {
+                localStorage.setItem(STORAGE_KEYS.authUser, JSON.stringify(currentUser));
+            } else {
+                localStorage.removeItem(STORAGE_KEYS.authUser);
+            }
+        }
+
+        function updateAuthUI() {
+            const loggedIn = !!currentUser;
+            elements.loginButton.hidden = loggedIn;
+            elements.registerButton.hidden = loggedIn;
+            elements.authUserBox.hidden = !loggedIn;
+            elements.authNickname.textContent = loggedIn ? currentUser.nickname : '';
+        }
+
+        function goToAuthPage(mode) {
+            const nextMode = mode === 'register' ? 'register' : 'login';
+            window.location.href = '/auth.html?mode=' + encodeURIComponent(nextMode);
+        }
+
+        function loadUiState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEYS.uiState);
+                if (!raw) {
+                    return;
+                }
+                const parsed = JSON.parse(raw);
+                sidebarCollapsed = !!parsed.sidebarCollapsed;
+                personaPanelCollapsed = !!parsed.personaPanelCollapsed;
+            } catch {
+                sidebarCollapsed = false;
+                personaPanelCollapsed = false;
+            }
+        }
+
+        function saveUiState() {
+            localStorage.setItem(STORAGE_KEYS.uiState, JSON.stringify({
+                sidebarCollapsed,
+                personaPanelCollapsed,
+            }));
+        }
+
+        function applySidebarState() {
+            elements.layoutRoot.classList.toggle('sidebar-collapsed', sidebarCollapsed);
+            const topTitle = sidebarCollapsed ? '展開側欄' : '收起側欄';
+            const sideTitle = sidebarCollapsed ? '展開側欄' : '收起側欄';
+            elements.toggleSidebarBtnTop.title = topTitle;
+            elements.toggleSidebarBtnInSidebar.title = sideTitle;
+            elements.toggleSidebarBtnInSidebar.textContent = sidebarCollapsed ? '▸' : '◂';
+        }
+
+        function applyPersonaPanelState() {
+            elements.personaPanel.classList.toggle('collapsed', personaPanelCollapsed);
+            elements.personaPanelToggle.setAttribute('aria-expanded', String(!personaPanelCollapsed));
+            elements.personaPanelArrow.textContent = personaPanelCollapsed ? '▸' : '▾';
+        }
+
+        function toggleSidebar() {
+            sidebarCollapsed = !sidebarCollapsed;
+            applySidebarState();
+            saveUiState();
+        }
+
+        function togglePersonaPanel() {
+            personaPanelCollapsed = !personaPanelCollapsed;
+            applyPersonaPanelState();
+            saveUiState();
+        }
+
+        function reloadScopedAppState() {
+            if (isStreaming) {
+                stopGeneration();
+            }
+
+            rooms = [];
+            currentRoomId = null;
+            personas = [];
+            selectedChatText = '';
+            elements.roomList.innerHTML = '';
+            elements.chatMessages.innerHTML = '';
+            elements.personaName.value = '';
+            elements.messageInput.value = '';
+            document.body.classList.remove('has-chat');
+
+            loadPersonasFromStorage();
+            restoreSettingsFromStorage();
+            loadModels();
+            loadRoomsFromStorage();
+        }
+
+        function setCurrentUser(user, reloadState = true) {
+            currentUser = normalizeAuthUser(user);
+            persistAuthUser();
+            updateAuthUI();
+            if (reloadState) {
+                reloadScopedAppState();
+            }
+        }
+
+        function restoreAuthUser() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEYS.authUser);
+                currentUser = raw ? normalizeAuthUser(JSON.parse(raw)) : null;
+            } catch {
+                currentUser = null;
+            }
+            updateAuthUI();
+        }
+
+        function logoutCurrentUser() {
+            setCurrentUser(null);
+            showStatus('已登出，目前為訪客模式。');
+        }
+
+        function updateVoiceInputUI() {
+            elements.voiceInputButton.classList.toggle('active', isListening);
+            elements.voiceInputButton.disabled = !speechRecognitionSupported || isStreaming;
+            if (!speechRecognitionSupported) {
+                elements.voiceInputButton.title = '目前瀏覽器不支援語音輸入';
+                return;
+            }
+            elements.voiceInputButton.title = isListening ? '停止語音輸入' : '開始語音輸入';
+        }
+
+        function updateAvatarPreview(dataUrl) {
+            if (!dataUrl) {
+                elements.avatarPreview.innerHTML = '無頭像';
+                return;
+            }
+            elements.avatarPreview.innerHTML = '';
+            const img = document.createElement('img');
+            img.src = dataUrl;
+            img.alt = '角色頭像預覽';
+            elements.avatarPreview.appendChild(img);
+        }
+
+        function getAssistantPersonaMeta() {
+            const selected = getSelectedPersona();
+            const fallbackName = elements.characterName.value.trim() || elements.personaName.value.trim() || (selected ? selected.name : 'AI 助手');
+            return {
+                displayName: fallbackName,
+                avatarDataUrl: pendingPersonaAvatarDataUrl || ''
+            };
+        }
+
+        function createSpeechRecognition() {
+            const SpeechRecognitionApi = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognitionApi) {
+                speechRecognitionSupported = false;
+                updateVoiceInputUI();
+                return;
+            }
+
+            speechRecognitionSupported = true;
+            recognition = new SpeechRecognitionApi();
+            recognition.lang = 'zh-TW';
+            recognition.interimResults = true;
+            recognition.continuous = false;
+
+            recognition.onstart = () => {
+                isListening = true;
+                updateVoiceInputUI();
+                showStatus('正在聆聽，請開始說話...');
+            };
+
+            recognition.onresult = (event) => {
+                let transcript = '';
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    transcript += event.results[i][0].transcript;
+                }
+                elements.messageInput.value = transcript.trim();
+            };
+
+            recognition.onerror = (event) => {
+                isListening = false;
+                updateVoiceInputUI();
+                if (event.error === 'not-allowed') {
+                    showStatus('語音輸入權限被拒絕，請允許麥克風存取。');
+                    return;
+                }
+                if (event.error === 'no-speech') {
+                    showStatus('沒有偵測到語音，請再試一次。');
+                    return;
+                }
+                showStatus('語音輸入失敗：' + event.error);
+            };
+
+            recognition.onend = () => {
+                isListening = false;
+                updateVoiceInputUI();
+                if (!isStreaming && elements.messageInput.value.trim()) {
+                    showStatus('語音輸入完成。');
+                }
+            };
+
+            updateVoiceInputUI();
+        }
+
+        function toggleVoiceInput() {
+            if (!speechRecognitionSupported || !recognition) {
+                showStatus('目前瀏覽器不支援語音輸入。');
+                return;
+            }
+
+            if (isListening) {
+                recognition.stop();
+                return;
+            }
+
+            try {
+                recognition.start();
+            } catch {
+                showStatus('語音輸入目前無法啟動，請稍後再試。');
+            }
+        }
+
+        function getSelectedPersona() {
+            const selectedId = elements.personaSelect.value;
+            if (!selectedId) {
+                return null;
+            }
+            return personas.find((item) => item.id === selectedId) || null;
+        }
+
+        function clearAvatarSelection() {
+            pendingPersonaAvatarDataUrl = '';
+            elements.avatarUpload.value = '';
+            updateAvatarPreview('');
+        }
+
+        function handleAvatarUpload(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) {
+                return;
+            }
+
+            if (file.size > 1.5 * 1024 * 1024) {
+                showStatus('圖片請小於 1.5MB。');
+                elements.avatarUpload.value = '';
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = () => {
+                pendingPersonaAvatarDataUrl = typeof reader.result === 'string' ? reader.result : '';
+                updateAvatarPreview(pendingPersonaAvatarDataUrl);
+                showStatus('角色頭像已更新，記得按「儲存/更新」。');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function savePersonasToStorage() {
+            writeScopedStorage(STORAGE_KEYS.personas, personas);
+        }
+
+        function renderPersonaOptions(selectedId = '') {
+            elements.personaSelect.innerHTML = '';
+            personas.forEach((persona) => {
+                const option = document.createElement('option');
+                option.value = persona.id;
+                option.textContent = persona.name;
+                elements.personaSelect.appendChild(option);
+            });
+
+            if (selectedId && personas.some((item) => item.id === selectedId)) {
+                elements.personaSelect.value = selectedId;
+            } else if (personas.length) {
+                elements.personaSelect.value = personas[0].id;
+            }
+        }
+
+        function applyPersona(personaId, saveSettings = true) {
+            const persona = personas.find((item) => item.id === personaId);
+            if (!persona) {
+                return;
+            }
+
+            現在是新增模式 = false; // 退出新增模式
+            elements.personaSelect.value = persona.id;
+            elements.personaName.value = persona.name;
+            elements.characterName.value = persona.characterName || persona.name;
+            elements.systemPrompt.value = persona.prompt;
+            pendingPersonaAvatarDataUrl = persona.avatarDataUrl || '';
+            updateAvatarPreview(pendingPersonaAvatarDataUrl);
+            if (saveSettings) {
+                saveSettingsToStorage();
+            }
+            showStatus('已套用人設：' + persona.name);
+        }
+
+        function loadPersonasFromStorage() {
+            const parsed = readScopedStorage(STORAGE_KEYS.personas);
+            if (!parsed) {
+                personas = DEFAULT_PERSONAS.slice();
+                savePersonasToStorage();
+                renderPersonaOptions(DEFAULT_PERSONAS[0].id);
+                return;
+            }
+
+            try {
+                if (!Array.isArray(parsed) || !parsed.length) {
+                    personas = DEFAULT_PERSONAS.slice();
+                } else {
+                    personas = parsed
+                        .filter((item) => item && typeof item.name === 'string' && typeof item.prompt === 'string')
+                        .map((item) => ({
+                            id: item.id || generatePersonaId(),
+                            name: item.name.trim() || '未命名人設',
+                            prompt: item.prompt.trim() || '',
+                            characterName: typeof item.characterName === 'string' && item.characterName.trim() ? item.characterName.trim() : (item.name.trim() || 'AI 助手'),
+                            avatarDataUrl: typeof item.avatarDataUrl === 'string' ? item.avatarDataUrl : ''
+                        }))
+                        .filter((item) => item.prompt);
+
+                    if (!personas.length) {
+                        personas = DEFAULT_PERSONAS.slice();
+                    }
+                }
+            } catch {
+                personas = DEFAULT_PERSONAS.slice();
+            }
+
+            renderPersonaOptions();
+            savePersonasToStorage();
+        }
+
+        function saveOrUpdatePersona() {
+            const prompt = elements.systemPrompt.value.trim();
+            const inputName = elements.personaName.value.trim();
+            const characterName = elements.characterName.value.trim();
+            if (!prompt) {
+                showStatus('請先輸入人設提示內容。');
+                return;
+            }
+
+            const selected = getSelectedPersona();
+            const nextName = inputName || (現在是新增模式 ? '未命名人設' : (selected ? selected.name : '未命名人設'));
+
+            if (selected && (!inputName || inputName === selected.name) && !現在是新增模式) {
+                selected.name = nextName;
+                selected.prompt = prompt;
+                selected.characterName = characterName || nextName;
+                selected.avatarDataUrl = pendingPersonaAvatarDataUrl || '';
+                savePersonasToStorage();
+                renderPersonaOptions(selected.id);
+                applyPersona(selected.id);
+                showStatus('已更新人設：' + nextName);
+                return;
+            }
+
+            const created = {
+                id: generatePersonaId(),
+                name: nextName,
+                prompt,
+                characterName: characterName || nextName,
+                avatarDataUrl: pendingPersonaAvatarDataUrl || ''
+            };
+            personas.push(created);
+            savePersonasToStorage();
+            renderPersonaOptions(created.id);
+            applyPersona(created.id);
+            現在是新增模式 = false;
+            showStatus('已建立人設：' + created.name);
+        }
+
+        function startNewPersona() {
+            現在是新增模式 = true;
+            
+            // 清空所有輸入欄位
+            elements.personaName.value = '';
+            elements.characterName.value = '';
+            elements.systemPrompt.value = '你是一個友善、專業的AI助手，請以繁體中文清楚回答。';
+            pendingPersonaAvatarDataUrl = '';
+            updateAvatarPreview('');
+            elements.avatarUpload.value = '';
+            
+            // 取消人設選擇
+            elements.personaSelect.value = '';
+            
+            // 聚焦到人設名稱輸入框
+            elements.personaName.focus();
+            
+            showStatus('正在新增角色，請輸入人設資訊。');
+        }
+
+        function deleteSelectedPersona() {
+            const selected = getSelectedPersona();
+            if (!selected) {
+                return;
+            }
+
+            if (personas.length <= 1) {
+                showStatus('至少需要保留一個人設。');
+                return;
+            }
+
+            const confirmed = window.confirm('確定刪除人設「' + selected.name + '」嗎？');
+            if (!confirmed) {
+                return;
+            }
+
+            personas = personas.filter((item) => item.id !== selected.id);
+            savePersonasToStorage();
+            renderPersonaOptions();
+            const next = getSelectedPersona();
+            if (next) {
+                applyPersona(next.id);
+            }
+        }
+
+        // ── Room helpers ──────────────────────────────────────────────
+
+        function generateRoomId() {
+            return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        }
+
+        function getCurrentRoom() {
+            return rooms.find(r => r.id === currentRoomId) || null;
+        }
+
+        function createRoom() {
+            const room = { id: generateRoomId(), title: '新對話', history: [] };
+            rooms.push(room);
+            switchRoom(room.id);
+        }
+
+        function deleteRoom(id) {
+            if (rooms.length <= 1) {
+                const room = rooms.find(r => r.id === id);
+                if (room) { room.history = []; room.title = '新對話'; }
+                switchRoom(id);
+                return;
+            }
+            const idx = rooms.findIndex(r => r.id === id);
+            rooms.splice(idx, 1);
+            const nextId = rooms[Math.max(0, idx - 1)].id;
+            switchRoom(nextId);
+        }
+
+        function switchRoom(id) {
+            if (isStreaming) stopGeneration();
+            currentRoomId = id;
+            renderRoomList();
+            renderCurrentRoom();
+            saveRoomsToStorage();
+        }
+
+        function setRoomTitle(id, title) {
+            const room = rooms.find(r => r.id === id);
+            if (!room) return;
+
+            const normalizedTitle = (title || '').trim();
+            room.title = normalizedTitle || '新對話';
+            renderRoomList();
+            saveRoomsToStorage();
+        }
+
+        function promptRenameRoom(id) {
+            const room = rooms.find(r => r.id === id);
+            if (!room) return;
+
+            const nextTitle = window.prompt('請輸入聊天室名稱：', room.title);
+            if (nextTitle === null) return;
+            setRoomTitle(id, nextTitle);
+        }
+
+        function renderRoomList() {
+            elements.roomList.innerHTML = '';
+            rooms.forEach(room => {
+                const item = document.createElement('div');
+                item.className = 'room-item' + (room.id === currentRoomId ? ' active' : '');
+
+                const nameBtn = document.createElement('button');
+                nameBtn.type = 'button';
+                nameBtn.className = 'room-name-btn';
+                nameBtn.textContent = room.title;
+                nameBtn.title = room.title;
+                nameBtn.addEventListener('click', () => {
+                    if (room.id !== currentRoomId) switchRoom(room.id);
+                });
+                nameBtn.addEventListener('dblclick', (e) => {
+                    e.preventDefault();
+                    promptRenameRoom(room.id);
+                });
+
+                const editBtn = document.createElement('button');
+                editBtn.type = 'button';
+                editBtn.className = 'room-edit-btn';
+                editBtn.textContent = '✎';
+                editBtn.title = '重新命名';
+                editBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    promptRenameRoom(room.id);
+                });
+
+                const delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.className = 'room-del-btn';
+                delBtn.textContent = '×';
+                delBtn.title = '刪除此聊天室';
+                delBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    deleteRoom(room.id);
+                });
+
+                item.appendChild(nameBtn);
+                item.appendChild(editBtn);
+                item.appendChild(delBtn);
+                elements.roomList.appendChild(item);
+            });
+        }
+
+        function renderCurrentRoom() {
+            elements.chatMessages.innerHTML = '';
+            const room = getCurrentRoom();
+            if (!room || !room.history.length) {
+                document.body.classList.remove('has-chat');
+                showStatus('');
+                return;
+            }
+            document.body.classList.add('has-chat');
+            
+            room.history.forEach((item, index) => {
+                // 只對最後一個AI回應使用打字機效果
+                const isLastAssistant = item.role === 'assistant' && index === room.history.length - 1;
+                addMessage(item.content, item.role, true, item.personaMeta || null, isLastAssistant);
+            });
+            
+            showStatus('');
+            scrollToBottom();
+        }
+
+        // ── Storage ───────────────────────────────────────────────────
+
+        function saveRoomsToStorage() {
+            writeScopedStorage(STORAGE_KEYS.rooms, { rooms, currentRoomId });
+        }
+
+        function loadRoomsFromStorage() {
+            if (!currentUser) {
+                createRoom();
+                return;
+            }
+
+            const parsed = readScopedStorage(STORAGE_KEYS.rooms);
+            if (!parsed) { createRoom(); return; }
+            try {
+                if (Array.isArray(parsed.rooms) && parsed.rooms.length) {
+                    rooms = parsed.rooms.map(r => ({
+                        id: r.id || generateRoomId(),
+                        title: r.title || '新對話',
+                        history: Array.isArray(r.history)
+                            ? r.history.filter(m => m && m.role && typeof m.content === 'string')
+                            : []
+                    }));
+                    currentRoomId = parsed.currentRoomId && rooms.some(r => r.id === parsed.currentRoomId)
+                        ? parsed.currentRoomId
+                        : rooms[0].id;
+                } else {
+                    createRoom();
+                    return;
+                }
+            } catch {
+                createRoom();
+                return;
+            }
+            renderRoomList();
+            renderCurrentRoom();
+        }
+
+        // ── Chat send / stream ────────────────────────────────────────
+
+        async function sendMessage() {
+            const message = elements.messageInput.value.trim();
+            if (!message || isStreaming) return;
+
+            const room = getCurrentRoom();
+            if (!room) return;
+
+            // 處理快捷指令
+            const processedMessage = processShortcuts(message);
+
+            if (!room.history.length) {
+                setRoomTitle(room.id, message.slice(0, 18) || '新對話');
+            }
+
+            document.body.classList.add('has-chat');
+            addMessage(message, 'user');
+            room.history.push({ role: 'user', content: processedMessage });
+            saveRoomsToStorage();
+            elements.messageInput.value = '';
+            await streamAssistantReply();
+        }
+
+        async function streamAssistantReply() {
+            const room = getCurrentRoom();
+            if (!room) return;
+
+            setButtonState(true);
+            showStatus('正在回覆...');
+            isStreaming = true;
+            abortController = new AbortController();
+
+            const assistantPersonaMeta = getAssistantPersonaMeta();
+            const assistantTextNode = addAssistantPlaceholder(assistantPersonaMeta);
+            let assistantContent = '';
+            let assistantStored = false;
+
+            try {
+                const requestData = {
+                    model: elements.modelSelect.value,
+                    system_prompt: elements.systemPrompt.value,
+                    messages: room.history.slice(-10),
+                    temperature: parseFloat(elements.temperature.value || '0.7'),
+                    max_tokens: parseInt(elements.maxTokens.value || '1024', 10),
+                    top_p: 1.0
+                };
+
+                const response = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(requestData),
+                    signal: abortController.signal
+                });
+
+                if (!response.ok) throw new Error('HTTP ' + response.status);
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+
+                    const chunk = decoder.decode(value, { stream: true });
+                    for (const line of chunk.split('\n')) {
+                        if (!line.startsWith('data: ')) continue;
+                        const payload = line.slice(6).trim();
+                        if (!payload) continue;
+
+                        let data;
+                        try { data = JSON.parse(payload); } catch { continue; }
+
+                        if (data.error) throw new Error(data.error);
+
+                        if (data.done) {
+                            if (assistantContent) {
+                                room.history.push({ role: 'assistant', content: assistantContent, personaMeta: assistantPersonaMeta });
+                                saveRoomsToStorage();
+                                assistantStored = true;
+                                finalizeAssistantMessage(assistantTextNode, assistantContent);
+                            } else {
+                                finalizeAssistantMessage(assistantTextNode, '');
+                            }
+                            showStatus('');
+                            break;
+                        }
+
+                        if (data.content) {
+                            assistantContent += data.content;
+                            assistantTextNode.textContent = assistantContent;
+                            scrollToBottom();
+                        }
+                    }
+                }
+            } catch (error) {
+                if (error.name === 'AbortError') {
+                    if (assistantContent) {
+                        room.history.push({ role: 'assistant', content: assistantContent, personaMeta: assistantPersonaMeta });
+                        saveRoomsToStorage();
+                        assistantStored = true;
+                        finalizeAssistantMessage(assistantTextNode, assistantContent);
+                        showStatus('已停止生成，已保留目前內容。');
+                    } else {
+                        removeMessageNode(assistantTextNode);
+                        showStatus('已停止生成。');
+                    }
+                } else {
+                    const errorText = (error && error.message) ? ('發生錯誤：' + error.message) : '發生錯誤，請稍後再試。';
+                    assistantTextNode.textContent = errorText;
+                    finalizeAssistantMessage(assistantTextNode, errorText);
+                    if (!assistantStored) {
+                        room.history.push({ role: 'assistant', content: errorText, personaMeta: assistantPersonaMeta });
+                        saveRoomsToStorage();
+                    }
+                    showStatus(errorText);
+                }
+            } finally {
+                abortController = null;
+                isStreaming = false;
+                setButtonState(false);
+                scrollToBottom();
+            }
+        }
+
+        // ── UI helpers ────────────────────────────────────────────────
+
+        function makeCopyButton(content) {
+            const actions = document.createElement('div');
+            actions.className = 'msg-actions';
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'copy-btn';
+            btn.textContent = '複製';
+            btn.addEventListener('click', async () => {
+                try {
+                    await navigator.clipboard.writeText(content);
+                    btn.textContent = '已複製';
+                } catch {
+                    btn.textContent = '複製失敗';
+                }
+                setTimeout(() => { btn.textContent = '複製'; }, 1200);
+            });
+            actions.appendChild(btn);
+            return actions;
+        }
+
+        function createAssistantAvatar(personaMeta) {
+            const avatar = document.createElement('div');
+            avatar.className = 'assistant-avatar';
+
+            if (personaMeta && personaMeta.avatarDataUrl) {
+                const img = document.createElement('img');
+                img.src = personaMeta.avatarDataUrl;
+                img.alt = (personaMeta.displayName || '角色') + ' 頭像';
+                avatar.appendChild(img);
+                return avatar;
+            }
+
+            const fallback = document.createElement('span');
+            fallback.className = 'assistant-avatar-fallback';
+            fallback.textContent = personaMeta && personaMeta.displayName ? personaMeta.displayName.slice(0, 2) : 'AI';
+            avatar.appendChild(fallback);
+            return avatar;
+        }
+
+        function addMessage(content, role, withCopy = true, personaMeta = null, useTypewriter = false) {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'msg ' + role;
+
+            let bubbleHost = wrapper;
+            if (role === 'assistant') {
+                wrapper.appendChild(createAssistantAvatar(personaMeta));
+                bubbleHost = document.createElement('div');
+                bubbleHost.className = 'assistant-stack';
+                wrapper.appendChild(bubbleHost);
+            }
+
+            const bubble = document.createElement('div');
+            bubble.className = 'bubble';
+
+            if (role === 'assistant') {
+                const header = document.createElement('div');
+                header.className = 'bubble-header';
+                header.textContent = personaMeta && personaMeta.displayName ? personaMeta.displayName : 'AI 助手';
+                bubble.appendChild(header);
+            }
+
+            const text = document.createElement('div');
+            text.className = 'bubble-text';
+            
+            // 根據參數決定是否使用打字機效果
+            if (useTypewriter && role === 'assistant' && content.trim()) {
+                typewriterEffect(text, content);
+            } else {
+                text.textContent = content;
+            }
+            
+            bubble.appendChild(text);
+
+            if (withCopy && content) bubble.appendChild(makeCopyButton(content));
+
+            bubbleHost.appendChild(bubble);
+            elements.chatMessages.appendChild(wrapper);
+            scrollToBottom();
+            return text;
+        }
+
+        function addAssistantPlaceholder(personaMeta) {
+            return addMessage('思考中...', 'assistant', false, personaMeta);
+        }
+
+        function finalizeAssistantMessage(assistantTextNode, content) {
+            assistantTextNode.textContent = content || '已完成。';
+            const wrapper = assistantTextNode.closest('.msg');
+            const existingActions = wrapper.querySelector('.msg-actions');
+            if (existingActions) existingActions.remove();
+            const bubble = assistantTextNode.closest('.bubble');
+            if (!bubble || !content) return;
+            bubble.appendChild(makeCopyButton(content));
+        }
+
+        function removeMessageNode(textNode) {
+            const wrapper = textNode.closest('.msg');
+            if (wrapper) wrapper.remove();
+        }
+
+        function stopGeneration() {
+            if (abortController) abortController.abort();
+        }
+
+        async function regenerateLastReply() {
+            if (isStreaming) return;
+            const room = getCurrentRoom();
+            if (!room || !room.history.length) {
+                showStatus('目前沒有可重新產生的內容。');
+                return;
+            }
+            const lastUserIndex = findLastUserIndex(room.history);
+            if (lastUserIndex === -1) {
+                showStatus('找不到可重新產生的提問。');
+                return;
+            }
+            if (room.history[room.history.length - 1].role === 'assistant') {
+                room.history.pop();
+                removeLastAssistantMessageFromUI();
+            }
+            saveRoomsToStorage();
+            await streamAssistantReply();
+        }
+
+        function findLastUserIndex(messages) {
+            for (let i = messages.length - 1; i >= 0; i--) {
+                if (messages[i].role === 'user') return i;
+            }
+            return -1;
+        }
+
+        function removeLastAssistantMessageFromUI() {
+            const nodes = Array.from(elements.chatMessages.children);
+            for (let i = nodes.length - 1; i >= 0; i--) {
+                if (nodes[i].classList.contains('assistant')) { nodes[i].remove(); break; }
+            }
+        }
+
+        function clearChat() {
+            if (isStreaming) stopGeneration();
+            const room = getCurrentRoom();
+            if (room) { room.history = []; room.title = '新對話'; }
+            elements.chatMessages.innerHTML = '';
+            document.body.classList.remove('has-chat');
+            showStatus('已清除對話。');
+            renderRoomList();
+            saveRoomsToStorage();
+        }
+
+        function setButtonState(disabled) {
+            elements.sendButton.disabled = disabled;
+            elements.sendButton.textContent = disabled ? '處理中' : '送出';
+            elements.stopButton.disabled = !disabled;
+            elements.regenerateButton.disabled = disabled;
+            updateVoiceInputUI();
+        }
+
+        function scrollToBottom() {
+            const scrollArea = document.querySelector('.scroll-area');
+            scrollArea.scrollTop = scrollArea.scrollHeight;
+        }
+
+        function showStatus(text) {
+            elements.statusLine.textContent = text;
+        }
+
+        function getSelectionInfoFromChat() {
+            const selection = window.getSelection();
+            if (!selection || selection.rangeCount === 0 || selection.isCollapsed) {
+                return null;
+            }
+
+            const text = selection.toString().trim();
+            if (!text) {
+                return null;
+            }
+
+            const anchorNode = selection.anchorNode;
+            const focusNode = selection.focusNode;
+            if (!anchorNode || !focusNode) {
+                return null;
+            }
+
+            const anchorInChat = elements.chatMessages.contains(anchorNode);
+            const focusInChat = elements.chatMessages.contains(focusNode);
+            if (!anchorInChat || !focusInChat) {
+                return null;
+            }
+
+            const rect = selection.getRangeAt(0).getBoundingClientRect();
+            return { text, rect };
+        }
+
+        function hideSelectionAskButton() {
+            elements.selectionAskBtn.classList.remove('visible');
+            selectedChatText = '';
+        }
+
+        function showSelectionAskButton(rect, text) {
+            const btn = elements.selectionAskBtn;
+            const top = Math.max(8, rect.top - 42);
+            const left = Math.min(window.innerWidth - 120, Math.max(8, rect.left));
+            btn.style.top = top + 'px';
+            btn.style.left = left + 'px';
+            selectedChatText = text;
+            btn.classList.add('visible');
+        }
+
+        function handleSelectionChange() {
+            const info = getSelectionInfoFromChat();
+            if (!info) {
+                hideSelectionAskButton();
+                return;
+            }
+            showSelectionAskButton(info.rect, info.text);
+        }
+
+        function sendSelectedTextToInput() {
+            if (!selectedChatText) {
+                return;
+            }
+            const existing = elements.messageInput.value.trim();
+            elements.messageInput.value = existing
+                ? (existing + ' "' + selectedChatText + '"')
+                : ('請解釋這段："' + selectedChatText + '"');
+            elements.messageInput.focus();
+            hideSelectionAskButton();
+        }
+
+        // ── 快捷指令系統 ──────────────────────────────────────────────
+        
+        const SHORTCUTS = {
+            '/sum': '總結上述內容',
+            '/trans': '翻譯這段文字成英文',
+            '/code': '用程式碼實現這個想法',
+            '/explain': '用簡單易懂的話解釋',
+            '/fix': '檢查並修正錯誤',
+            '/optimize': '優化這段內容',
+            '/example': '給我一個實際例子',
+            '/pros': '分析優缺點',
+            '/step': '分步驟詳細說明'
+        };
+        
+        function showShortcutHint() {
+            const hint = Object.keys(SHORTCUTS).map(cmd => `${cmd}: ${SHORTCUTS[cmd]}`).join('\n');
+            elements.shortcutHint.textContent = hint;
+            elements.shortcutHint.classList.add('visible');
+        }
+        
+        function hideShortcutHint() {
+            elements.shortcutHint.classList.remove('visible');
+        }
+        
+        function processShortcuts(message) {
+            const trimmed = message.trim();
+            for (const [shortcut, replacement] of Object.entries(SHORTCUTS)) {
+                if (trimmed.startsWith(shortcut)) {
+                    const restOfMessage = trimmed.substring(shortcut.length).trim();
+                    return restOfMessage ? `${replacement}：${restOfMessage}` : replacement;
+                }
+            }
+            return message;
+        }
+        
+        // ── 搜尋功能 ──────────────────────────────────────────────────
+        
+        function searchInHistory(query) {
+            if (!query.trim()) return [];
+            
+            const results = [];
+            const queryLower = query.toLowerCase();
+            
+            rooms.forEach(room => {
+                room.history.forEach((msg, index) => {
+                    if (msg.content.toLowerCase().includes(queryLower)) {
+                        const snippet = msg.content.length > 100 
+                            ? msg.content.substring(0, 97) + '...'
+                            : msg.content;
+                        
+                        results.push({
+                            roomId: room.id,
+                            roomTitle: room.title,
+                            messageIndex: index,
+                            role: msg.role,
+                            content: msg.content,
+                            snippet: snippet,
+                            timestamp: new Date().toLocaleDateString() // 簡化的時間戳
+                        });
+                    }
+                });
+            });
+            
+            return results.slice(0, 10); // 只返回前10個結果
+        }
+        
+        function highlightText(text, query) {
+            const regex = new RegExp(`(${query})`, 'gi');
+            return text.replace(regex, '<span class="search-highlight">$1</span>');
+        }
+        
+        function renderSearchResults(results) {
+            elements.searchResults.innerHTML = '';
+            
+            if (results.length === 0) {
+                elements.searchResults.innerHTML = '<div class="search-result-item">沒有找到相關內容</div>';
+            } else {
+                results.forEach(result => {
+                    const item = document.createElement('div');
+                    item.className = 'search-result-item';
+                    item.innerHTML = `
+                        <div>${highlightText(result.snippet, elements.searchInput.value)}</div>
+                        <div class="search-result-meta">${result.role === 'user' ? '用戶' : 'AI'} - ${result.roomTitle}</div>
+                    `;
+                    item.addEventListener('click', () => {
+                        if (result.roomId !== currentRoomId) {
+                            switchRoom(result.roomId);
+                        }
+                        hideSearchResults();
+                        scrollToMessage(result.messageIndex);
+                    });
+                    elements.searchResults.appendChild(item);
+                });
+            }
+        }
+        
+        function scrollToMessage(messageIndex) {
+            // 簡化的滾動到消息功能
+            const messages = elements.chatMessages.children;
+            if (messages[messageIndex]) {
+                messages[messageIndex].scrollIntoView({ behavior: 'smooth', block: 'center' });
+                messages[messageIndex].style.background = '#fffacd';
+                setTimeout(() => {
+                    messages[messageIndex].style.background = '';
+                }, 2000);
+            }
+        }
+        
+        function showSearchResults() {
+            elements.searchResults.classList.add('visible');
+        }
+        
+        function hideSearchResults() {
+            elements.searchResults.classList.remove('visible');
+        }
+        
+        // ── 打字機效果 ──────────────────────────────────────────────────
+        
+        function typewriterEffect(element, text, speed = typewriterSpeed) {
+            return new Promise((resolve) => {
+                if (!text) {
+                    resolve();
+                    return;
+                }
+                
+                let index = 0;
+                element.textContent = '';
+                element.classList.add('typewriter-cursor');
+                
+                function type() {
+                    if (index < text.length) {
+                        element.textContent += text.charAt(index);
+                        index++;
+                        setTimeout(type, speed);
+                        scrollToBottom();
+                    } else {
+                        element.classList.remove('typewriter-cursor');
+                        resolve();
+                    }
+                }
+                
+                type();
+            });
+        }
+
+        // ── Settings storage ──────────────────────────────────────────
+
+        function saveSettingsToStorage() {
+            const settings = {
+                model: elements.modelSelect.value,
+                activePersonaId: elements.personaSelect.value,
+                systemPrompt: elements.systemPrompt.value,
+                temperature: elements.temperature.value,
+                maxTokens: elements.maxTokens.value
+            };
+            writeScopedStorage(STORAGE_KEYS.settings, settings);
+        }
+
+        function readSettingsFromStorage() {
+            return readScopedStorage(STORAGE_KEYS.settings) || {};
+        }
+
+        function restoreSettingsFromStorage() {
+            const settings = readSettingsFromStorage();
+            if (typeof settings.activePersonaId === 'string' && personas.some((item) => item.id === settings.activePersonaId)) {
+                applyPersona(settings.activePersonaId, false);
+            } else if (typeof settings.systemPrompt === 'string') {
+                elements.systemPrompt.value = settings.systemPrompt;
+            } else if (personas.length) {
+                applyPersona(personas[0].id, false);
+            }
+            if (typeof settings.temperature === 'string') elements.temperature.value = settings.temperature;
+            if (typeof settings.maxTokens === 'string') elements.maxTokens.value = settings.maxTokens;
+        }
+
+        // ── Models ────────────────────────────────────────────────────
+
+        async function loadModels() {
+            const savedSettings = readSettingsFromStorage();
+            try {
+                const response = await fetch('/api/models');
+                if (!response.ok) throw new Error('HTTP ' + response.status);
+                const models = await response.json();
+                elements.modelSelect.innerHTML = '';
+                models.forEach(model => {
+                    const option = document.createElement('option');
+                    option.value = model.name;
+                    option.textContent = model.display_name;
+                    elements.modelSelect.appendChild(option);
+                });
+                if (savedSettings.model && models.some(m => m.name === savedSettings.model)) {
+                    elements.modelSelect.value = savedSettings.model;
+                }
+            } catch {
+                elements.modelSelect.innerHTML = '';
+                const fallback = document.createElement('option');
+                fallback.value = 'llama-3.3-70b-versatile';
+                fallback.textContent = 'Llama 3.3 70B';
+                elements.modelSelect.appendChild(fallback);
+                if (savedSettings.model) elements.modelSelect.value = savedSettings.model;
+                showStatus('模型清單載入失敗，已使用預設模型。');
+            }
+        }
+
+        // ── Init ──────────────────────────────────────────────────────
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadUiState();
+            applySidebarState();
+            applyPersonaPanelState();
+            restoreAuthUser();
+            reloadScopedAppState();
+            createSpeechRecognition();
+            updateAvatarPreview('');
+            if (!currentUser) {
+                showStatus('訪客模式：可直接使用，但重新整理後不保留紀錄。');
+            }
+
+            elements.messageForm.addEventListener('submit', e => { e.preventDefault(); sendMessage(); });
+            elements.toggleSidebarBtnTop.addEventListener('click', toggleSidebar);
+            elements.toggleSidebarBtnInSidebar.addEventListener('click', toggleSidebar);
+            elements.newRoomBtn.addEventListener('click', createRoom);
+            elements.clearButton.addEventListener('click', clearChat);
+            elements.stopButton.addEventListener('click', stopGeneration);
+            elements.regenerateButton.addEventListener('click', regenerateLastReply);
+            elements.selectionAskBtn.addEventListener('click', sendSelectedTextToInput);
+            elements.voiceInputButton.addEventListener('click', toggleVoiceInput);
+            elements.loginButton.addEventListener('click', () => goToAuthPage('login'));
+            elements.registerButton.addEventListener('click', () => goToAuthPage('register'));
+            elements.logoutButton.addEventListener('click', logoutCurrentUser);
+            elements.personaSelect.addEventListener('change', () => applyPersona(elements.personaSelect.value));
+            elements.personaPanelToggle.addEventListener('click', togglePersonaPanel);
+            elements.avatarUpload.addEventListener('change', handleAvatarUpload);
+            elements.clearAvatarBtn.addEventListener('click', clearAvatarSelection);
+            elements.newPersonaBtn.addEventListener('click', startNewPersona);
+            elements.savePersonaBtn.addEventListener('click', saveOrUpdatePersona);
+            elements.deletePersonaBtn.addEventListener('click', deleteSelectedPersona);
+
+            elements.systemPrompt.addEventListener('input', saveSettingsToStorage);
+            elements.temperature.addEventListener('input', saveSettingsToStorage);
+            elements.maxTokens.addEventListener('input', saveSettingsToStorage);
+            elements.modelSelect.addEventListener('change', saveSettingsToStorage);
+
+            // 新功能事件監聽器
+            // 搜尋功能
+            elements.searchInput.addEventListener('input', (e) => {
+                const query = e.target.value.trim();
+                if (query.length >= 2) {
+                    currentSearchResults = searchInHistory(query);
+                    renderSearchResults(currentSearchResults);
+                    showSearchResults();
+                } else {
+                    hideSearchResults();
+                }
+            });
+
+            elements.searchButton.addEventListener('click', () => {
+                const query = elements.searchInput.value.trim();
+                if (query) {
+                    currentSearchResults = searchInHistory(query);
+                    renderSearchResults(currentSearchResults);
+                    showSearchResults();
+                }
+            });
+
+            elements.searchInput.addEventListener('blur', () => {
+                setTimeout(hideSearchResults, 150); // 延遲隱藏以便點擊結果
+            });
+
+            // 快捷指令提示
+            elements.messageInput.addEventListener('input', (e) => {
+                const value = e.target.value.trim();
+                if (value === '/') {
+                    showShortcutHint();
+                } else {
+                    hideShortcutHint();
+                }
+            });
+
+            elements.messageInput.addEventListener('blur', () => {
+                setTimeout(hideShortcutHint, 150);
+            });
+
+            // 點擊其他地方隱藏搜尋結果和快捷提示
+            document.addEventListener('mousedown', (event) => {
+                if (!elements.searchInput.contains(event.target) && 
+                    !elements.searchResults.contains(event.target)) {
+                    hideSearchResults();
+                }
+                if (!elements.messageInput.contains(event.target) && 
+                    !elements.shortcutHint.contains(event.target)) {
+                    hideShortcutHint();
+                }
+                if (!elements.selectionAskBtn.contains(event.target)) {
+                    setTimeout(handleSelectionChange, 0);
+                }
+            });
+
+            document.addEventListener('mouseup', handleSelectionChange);
+            document.addEventListener('keyup', handleSelectionChange);
+            document.addEventListener('scroll', hideSelectionAskButton, true);
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mygpt 帳號中心</title>
+    <style>
+        :root {
+            --bg-1: #f1efe8;
+            --bg-2: #dde8ed;
+            --panel: #ffffff;
+            --text: #1f2a2f;
+            --muted: #6b7479;
+            --line: #d8dee2;
+            --cta: #1f2a2f;
+            --cta-text: #ffffff;
+            --danger: #b42318;
+            --ok: #067647;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            min-height: 100%;
+            font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+            color: var(--text);
+            background: radial-gradient(circle at 15% 10%, #ffffff 0%, var(--bg-1) 48%, var(--bg-2) 100%);
+        }
+
+        .shell {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+
+        .card {
+            width: min(460px, 100%);
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 20px;
+            box-shadow: 0 18px 40px rgba(31, 42, 47, 0.12);
+            overflow: hidden;
+        }
+
+        .header {
+            padding: 20px 22px 12px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .title {
+            margin: 0;
+            font-size: 24px;
+            font-weight: 620;
+            letter-spacing: 0.3px;
+        }
+
+        .subtitle {
+            margin: 8px 0 0;
+            font-size: 13px;
+            color: var(--muted);
+            line-height: 1.5;
+        }
+
+        .tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            padding: 14px 20px 0;
+        }
+
+        .tab {
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            background: #f6f8f9;
+            color: var(--muted);
+            font-size: 14px;
+            padding: 10px;
+            cursor: pointer;
+        }
+
+        .tab.active {
+            background: var(--cta);
+            color: var(--cta-text);
+            border-color: var(--cta);
+        }
+
+        .form {
+            padding: 16px 20px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .field label {
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        .field input {
+            width: 100%;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            background: #fff;
+            color: var(--text);
+            font-size: 15px;
+            padding: 10px 12px;
+        }
+
+        .field[hidden] {
+            display: none;
+        }
+
+        .submit {
+            width: 100%;
+            border: 0;
+            border-radius: 12px;
+            background: var(--cta);
+            color: var(--cta-text);
+            font-size: 15px;
+            padding: 11px 14px;
+            cursor: pointer;
+            margin-top: 2px;
+        }
+
+        .submit:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .message {
+            min-height: 20px;
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        .message.error {
+            color: var(--danger);
+        }
+
+        .message.success {
+            color: var(--ok);
+        }
+
+        .actions {
+            padding: 0 20px 20px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .link-btn {
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            background: #fff;
+            color: var(--muted);
+            font-size: 13px;
+            padding: 8px 12px;
+            text-decoration: none;
+        }
+
+        @media (max-width: 560px) {
+            .shell {
+                padding: 12px;
+            }
+
+            .header {
+                padding: 18px 16px 10px;
+            }
+
+            .tabs {
+                padding: 12px 16px 0;
+            }
+
+            .form {
+                padding: 14px 16px 16px;
+            }
+
+            .actions {
+                padding: 0 16px 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="shell">
+        <section class="card" aria-label="登入註冊表單">
+            <header class="header">
+                <h1 class="title">Mygpt 帳號中心</h1>
+                <p class="subtitle">登入後可保留聊天紀錄。訪客也能直接使用，但重新整理後不會保存之前紀錄。</p>
+            </header>
+
+            <div class="tabs">
+                <button id="tabLogin" class="tab" type="button">登入</button>
+                <button id="tabRegister" class="tab" type="button">註冊</button>
+            </div>
+
+            <form id="authForm" class="form" autocomplete="off">
+                <div id="nicknameField" class="field" hidden>
+                    <label for="nicknameInput">暱稱</label>
+                    <input id="nicknameInput" type="text" maxlength="24" placeholder="例如：小新" />
+                </div>
+
+                <div class="field">
+                    <label for="usernameInput">帳號</label>
+                    <input id="usernameInput" type="text" maxlength="32" placeholder="英數字或底線，至少 3 碼" required />
+                </div>
+
+                <div class="field">
+                    <label for="passwordInput">密碼</label>
+                    <input id="passwordInput" type="password" maxlength="64" placeholder="至少 6 碼" required />
+                </div>
+
+                <div id="confirmField" class="field" hidden>
+                    <label for="confirmInput">再確認密碼</label>
+                    <input id="confirmInput" type="password" maxlength="64" placeholder="請再次輸入密碼" />
+                </div>
+
+                <div id="message" class="message" aria-live="polite"></div>
+                <button id="submitButton" class="submit" type="submit">登入</button>
+            </form>
+
+            <div class="actions">
+                <a class="link-btn" href="/index.html">回到聊天頁</a>
+                <a class="link-btn" href="/index.html">訪客直接使用</a>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        const STORAGE_AUTH_KEY = 'mygpt_auth_user';
+
+        const elements = {
+            tabLogin: document.getElementById('tabLogin'),
+            tabRegister: document.getElementById('tabRegister'),
+            authForm: document.getElementById('authForm'),
+            nicknameField: document.getElementById('nicknameField'),
+            nicknameInput: document.getElementById('nicknameInput'),
+            usernameInput: document.getElementById('usernameInput'),
+            passwordInput: document.getElementById('passwordInput'),
+            confirmField: document.getElementById('confirmField'),
+            confirmInput: document.getElementById('confirmInput'),
+            message: document.getElementById('message'),
+            submitButton: document.getElementById('submitButton')
+        };
+
+        let mode = 'login';
+
+        function normalizeMode(value) {
+            return value === 'register' ? 'register' : 'login';
+        }
+
+        function readInitialMode() {
+            const params = new URLSearchParams(window.location.search);
+            return normalizeMode(params.get('mode'));
+        }
+
+        function writeModeToQuery(nextMode) {
+            const url = new URL(window.location.href);
+            url.searchParams.set('mode', nextMode);
+            window.history.replaceState({}, '', url.toString());
+        }
+
+        function setMessage(text, type) {
+            elements.message.textContent = text || '';
+            elements.message.classList.remove('error', 'success');
+            if (text && type) {
+                elements.message.classList.add(type);
+            }
+        }
+
+        function setMode(nextMode) {
+            mode = normalizeMode(nextMode);
+            const registerMode = mode === 'register';
+
+            elements.tabLogin.classList.toggle('active', !registerMode);
+            elements.tabRegister.classList.toggle('active', registerMode);
+            elements.nicknameField.hidden = !registerMode;
+            elements.confirmField.hidden = !registerMode;
+            elements.submitButton.textContent = registerMode ? '建立帳號' : '登入';
+            elements.nicknameInput.required = registerMode;
+            elements.confirmInput.required = registerMode;
+            setMessage('');
+            writeModeToQuery(mode);
+        }
+
+        function normalizeAuthUser(user) {
+            if (!user || typeof user.username !== 'string' || typeof user.nickname !== 'string') {
+                return null;
+            }
+            const username = user.username.trim().toLowerCase();
+            const nickname = user.nickname.trim();
+            if (!username || !nickname) {
+                return null;
+            }
+            return { username, nickname };
+        }
+
+        async function submitAuthForm(event) {
+            event.preventDefault();
+
+            const username = elements.usernameInput.value.trim();
+            const password = elements.passwordInput.value;
+            const nickname = elements.nicknameInput.value.trim();
+            const confirmPassword = elements.confirmInput.value;
+
+            if (!username || !password) {
+                setMessage('請輸入帳號與密碼。', 'error');
+                return;
+            }
+
+            if (mode === 'register') {
+                if (!nickname) {
+                    setMessage('請輸入暱稱。', 'error');
+                    return;
+                }
+                if (password !== confirmPassword) {
+                    setMessage('兩次輸入的密碼不一致。', 'error');
+                    return;
+                }
+            }
+
+            const endpoint = mode === 'register' ? '/api/auth/register' : '/api/auth/login';
+            const payload = mode === 'register'
+                ? { username, nickname, password }
+                : { username, password };
+
+            elements.submitButton.disabled = true;
+            setMessage(mode === 'register' ? '註冊中...' : '登入中...');
+
+            try {
+                const response = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json().catch(() => ({}));
+                if (!response.ok) {
+                    throw new Error(result.detail || '驗證失敗，請稍後再試。');
+                }
+
+                const user = normalizeAuthUser(result.user);
+                if (!user) {
+                    throw new Error('伺服器回傳使用者資料格式不正確。');
+                }
+
+                localStorage.setItem(STORAGE_AUTH_KEY, JSON.stringify(user));
+                setMessage((mode === 'register' ? '註冊成功，正在跳轉...' : '登入成功，正在跳轉...'), 'success');
+                setTimeout(() => {
+                    window.location.href = '/index.html';
+                }, 450);
+            } catch (error) {
+                setMessage(error.message || '驗證失敗，請稍後再試。', 'error');
+            } finally {
+                elements.submitButton.disabled = false;
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            setMode(readInitialMode());
+            elements.tabLogin.addEventListener('click', () => setMode('login'));
+            elements.tabRegister.addEventListener('click', () => setMode('register'));
+            elements.authForm.addEventListener('submit', submitAuthForm);
+        });
+    </script>
+</body>
+</html>
