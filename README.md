@@ -239,4 +239,4 @@ async function streamChat(message) {
 ```bash
 # 開啟詳細日誌
 uvicorn main:app --host 0.0.0.0 --port 8000 --reload --log-level debug
-```
+```# hw1_mygpt
