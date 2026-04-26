@@ -108,13 +108,13 @@ AUTO_MODEL_OPTION = {
 
 # Pydantic 模型
 class Message(BaseModel):
-    role: str = Field(..., description="訊息角色: user/assistant")
-    content: str = Field(..., description="訊息內容")
+    role: str = Field(default="user", description="訊息角色: user/assistant")
+    content: str = Field(default="", description="訊息內容")
 
 class AttachmentInput(BaseModel):
-    type: str = Field(..., description="附件類型")
-    name: str = Field(..., description="附件名稱")
-    mime_type: str = Field(..., description="MIME 類型")
+    type: str = Field(default="attachment", description="附件類型")
+    name: str = Field(default="unknown", description="附件名稱")
+    mime_type: str = Field(default="application/octet-stream", description="MIME 類型")
     extracted_text: str = Field(default="", description="擷取出的文字內容")
     summary: str = Field(default="", description="附件摘要")
 
@@ -581,6 +581,24 @@ def detect_math_expression(query: str) -> Optional[str]:
         return match.group(1).strip()
     return None
 
+def parse_write_file_intent(query: str) -> Optional[Dict[str, str]]:
+    patterns = [
+        r"^\s*(?:write|save|create\s+file)\s+(?:file\s+)?(?P<file_path>[^\s]+)\s*(?P<content>.*)$",
+        r"^\s*寫入\s*(?:檔案|文件)?\s*(?P<file_path>[^\s]+)\s*(?P<content>.*)$",
+        r"^\s*儲存\s*(?:檔案|文件)?\s*(?P<file_path>[^\s]+)\s*(?P<content>.*)$",
+    ]
+    for pattern in patterns:
+        match = re.match(pattern, query, flags=re.IGNORECASE)
+        if match:
+            file_path = match.group("file_path").strip(" ,，。!?\n\t\r\"'")
+            content = match.group("content").strip()
+            if file_path:
+                return {
+                    "file_path": file_path,
+                    "content": content or query,
+                }
+    return None
+
 BASE_DIR = Path("/home/xinya/生成式AI/生成式HW1").resolve()
 MCP_SERVER_SCRIPT = BASE_DIR / "mcp_server.py"
 
@@ -705,6 +723,9 @@ def execute_tool(tool_name: str, arguments: Dict[str, str]) -> Dict[str, object]
 def detect_tool_calls(query: str, username: Optional[str]) -> List[Dict[str, Dict[str, str]]]:
     tool_calls: List[Dict[str, Dict[str, str]]] = []
     lowered_query = query.lower()
+    directory_keywords = {"list", "directory", "dir", "ls", "目錄", "資料夾", "列出"}
+    write_intent_keywords = ["write", "save", "記錄", "寫入", "create file"]
+    is_write_intent = any(keyword in lowered_query for keyword in write_intent_keywords)
 
     expression = detect_math_expression(query)
     if expression and any(keyword in lowered_query for keyword in ["calculate", "math", "數學", "計算", "+", "-", "*", "/"]):
@@ -717,18 +738,33 @@ def detect_tool_calls(query: str, username: Optional[str]) -> List[Dict[str, Dic
         tool_calls.append({"tool_name": "memory_search", "arguments": {"query": query, "username": username}})
 
     # MCP Tools Detection
-    if any(keyword in lowered_query for keyword in ["read", "open", "show", "看", "讀", "打開", "display", "file"]):
+    if (not is_write_intent) and any(keyword in lowered_query for keyword in ["read", "open", "show", "看", "讀", "打開", "display", "file"]):
         for word in query.split():
             if word.endswith((".txt", ".md", ".py", ".json", ".html", ".css", ".js", ".sh")):
                 tool_calls.append({"tool_name": "read_file", "arguments": {"file_path": word}})
                 break
 
-    if any(keyword in lowered_query for keyword in ["list", "directory", "dir", "ls", "目錄", "資料夾", "列出"]):
+    if any(keyword in lowered_query for keyword in directory_keywords):
         path = "."
-        for word in query.split():
-            if not any(ch in word for ch in [".", "?", "!"]):
-                path = word
-                break
+        tokens = [token.strip(" ,，。!?\n\t\r\"'") for token in query.split() if token.strip(" ,，。!?\n\t\r\"'")]
+
+        # Prefer the first non-keyword token that appears after a directory keyword.
+        for idx, token in enumerate(tokens):
+            if token.lower() in directory_keywords:
+                for candidate in tokens[idx + 1:]:
+                    if candidate.lower() not in directory_keywords:
+                        path = candidate
+                        break
+                if path != ".":
+                    break
+
+        # Fallback: choose the last non-keyword token in the whole sentence.
+        if path == ".":
+            for candidate in reversed(tokens):
+                if candidate.lower() not in directory_keywords:
+                    path = candidate
+                    break
+
         tool_calls.append({"tool_name": "list_directory", "arguments": {"directory_path": path}})
 
     if any(keyword in lowered_query for keyword in ["fetch", "url", "download", "http", "website", "網站", "下載"]):
@@ -737,8 +773,12 @@ def detect_tool_calls(query: str, username: Optional[str]) -> List[Dict[str, Dic
                 tool_calls.append({"tool_name": "fetch_url", "arguments": {"url": word}})
                 break
 
-    if any(keyword in lowered_query for keyword in ["write", "save", "記錄", "寫入", "create file"]):
-        tool_calls.append({"tool_name": "write_file", "arguments": {"file_path": "notes.txt", "content": query}})
+    if is_write_intent:
+        parsed_write = parse_write_file_intent(query)
+        if parsed_write:
+            tool_calls.append({"tool_name": "write_file", "arguments": parsed_write})
+        else:
+            tool_calls.append({"tool_name": "write_file", "arguments": {"file_path": "notes.txt", "content": query}})
 
     return tool_calls
 

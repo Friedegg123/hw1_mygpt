@@ -698,6 +698,17 @@
             margin-bottom: 6px;
         }
 
+        .bubble-model-meta {
+            display: inline-block;
+            font-size: 11px;
+            color: #4f46e5;
+            background: rgba(79, 70, 229, 0.1);
+            border: 1px solid rgba(79, 70, 229, 0.2);
+            border-radius: 999px;
+            padding: 2px 8px;
+            margin-top: 8px;
+        }
+
         .bubble {
             max-width: min(720px, 88vw);
             background: var(--surface);
@@ -1517,7 +1528,7 @@
         let pendingPersonaAvatarDataUrl = '';
         let sidebarCollapsed = false;
         let personaPanelCollapsed = false;
-        let typewriterSpeed = 20; // 打字機速度(毫秒)
+        let typewriterSpeed = 5; // 打字機速度(毫秒)
         let currentSearchResults = [];
         let 現在是新增模式 = false; // 追蹤是否正在新增模式
         let pendingAttachments = [];
@@ -2187,9 +2198,18 @@
             document.body.classList.add('has-chat');
             
             room.history.forEach((item, index) => {
-                // 只對最後一個AI回應使用打字機效果
-                const isLastAssistant = item.role === 'assistant' && index === room.history.length - 1;
-                addMessage(item.content, item.role, true, item.personaMeta || null, isLastAssistant, item.attachments || []);
+                // 只有最後一條assistant消息使用打字機效果
+                const isLastAssistant = (item.role === 'assistant' && index === room.history.length - 1);
+                addMessage(
+                    item.content,
+                    item.role,
+                    true,
+                    item.personaMeta || null,
+                    isLastAssistant,
+                    item.attachments || [],
+                    item.modelUsed || '',
+                    item.routeReason || ''
+                );
             });
             
             showStatus('');
@@ -2276,17 +2296,28 @@
             const assistantTextNode = addAssistantPlaceholder(assistantPersonaMeta);
             let assistantContent = '';
             let assistantStored = false;
+            let selectedModelName = elements.modelSelect.value === 'auto' ? '' : elements.modelSelect.value;
+            let selectedRouteReason = '';
+
+            const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+            const safeTemperature = Number.isFinite(Number(elements.temperature.value))
+                ? clamp(Number(elements.temperature.value), 0, 2)
+                : 0.7;
+            const safeMaxTokens = Number.isFinite(Number(elements.maxTokens.value))
+                ? Math.floor(clamp(Number(elements.maxTokens.value), 1, 4096))
+                : 1024;
 
             try {
                 const requestData = {
                     model: elements.modelSelect.value,
                     system_prompt: elements.systemPrompt.value,
                     messages: room.history.slice(-10),
-                    temperature: parseFloat(elements.temperature.value || '0.7'),
-                    max_tokens: parseInt(elements.maxTokens.value || '1024', 10),
+                    temperature: safeTemperature,
+                    max_tokens: safeMaxTokens,
                     top_p: 1.0,
                     username: currentUser ? currentUser.username : null,
-                    attachments: getLatestUserAttachments(room.history)
+                    attachments: getLatestUserAttachments(room.history),
+                    use_tools: true,
                 };
 
                 const response = await fetch('/api/chat', {
@@ -2296,7 +2327,20 @@
                     signal: abortController.signal
                 });
 
-                if (!response.ok) throw new Error('HTTP ' + response.status);
+                if (!response.ok) {
+                    let detailMessage = '';
+                    try {
+                        const errorPayload = await response.json();
+                        if (errorPayload && errorPayload.detail) {
+                            detailMessage = typeof errorPayload.detail === 'string'
+                                ? errorPayload.detail
+                                : JSON.stringify(errorPayload.detail);
+                        }
+                    } catch {
+                        // ignore parsing errors and fall back to status code only
+                    }
+                    throw new Error(detailMessage ? `HTTP ${response.status} - ${detailMessage}` : 'HTTP ' + response.status);
+                }
 
                 const reader = response.body.getReader();
                 const decoder = new TextDecoder();
@@ -2317,6 +2361,8 @@
                         if (data.error) throw new Error(data.error);
 
                         if (data.model_selected) {
+                            selectedModelName = data.model_selected;
+                            selectedRouteReason = data.route_reason || '';
                             const routeReason = data.route_reason ? ' | ' + data.route_reason : '';
                             showStatus('已自動選擇模型：' + data.model_selected + routeReason);
                             continue;
@@ -2343,12 +2389,18 @@
 
                         if (data.done) {
                             if (assistantContent) {
-                                room.history.push({ role: 'assistant', content: assistantContent, personaMeta: assistantPersonaMeta });
+                                room.history.push({
+                                    role: 'assistant',
+                                    content: assistantContent,
+                                    personaMeta: assistantPersonaMeta,
+                                    modelUsed: selectedModelName,
+                                    routeReason: selectedRouteReason,
+                                });
                                 saveRoomsToStorage();
                                 assistantStored = true;
-                                finalizeAssistantMessage(assistantTextNode, assistantContent);
+                                finalizeAssistantMessage(assistantTextNode, assistantContent, selectedModelName, selectedRouteReason);
                             } else {
-                                finalizeAssistantMessage(assistantTextNode, '');
+                                finalizeAssistantMessage(assistantTextNode, '', selectedModelName, selectedRouteReason);
                             }
                             showStatus('');
                             break;
@@ -2364,10 +2416,16 @@
             } catch (error) {
                 if (error.name === 'AbortError') {
                     if (assistantContent) {
-                        room.history.push({ role: 'assistant', content: assistantContent, personaMeta: assistantPersonaMeta });
+                        room.history.push({
+                            role: 'assistant',
+                            content: assistantContent,
+                            personaMeta: assistantPersonaMeta,
+                            modelUsed: selectedModelName,
+                            routeReason: selectedRouteReason,
+                        });
                         saveRoomsToStorage();
                         assistantStored = true;
-                        finalizeAssistantMessage(assistantTextNode, assistantContent);
+                        finalizeAssistantMessage(assistantTextNode, assistantContent, selectedModelName, selectedRouteReason);
                         showStatus('已停止生成，已保留目前內容。');
                     } else {
                         removeMessageNode(assistantTextNode);
@@ -2376,9 +2434,15 @@
                 } else {
                     const errorText = (error && error.message) ? ('發生錯誤：' + error.message) : '發生錯誤，請稍後再試。';
                     assistantTextNode.textContent = errorText;
-                    finalizeAssistantMessage(assistantTextNode, errorText);
+                    finalizeAssistantMessage(assistantTextNode, errorText, selectedModelName, selectedRouteReason);
                     if (!assistantStored) {
-                        room.history.push({ role: 'assistant', content: errorText, personaMeta: assistantPersonaMeta });
+                        room.history.push({
+                            role: 'assistant',
+                            content: errorText,
+                            personaMeta: assistantPersonaMeta,
+                            modelUsed: selectedModelName,
+                            routeReason: selectedRouteReason,
+                        });
                         saveRoomsToStorage();
                     }
                     showStatus(errorText);
@@ -2433,7 +2497,7 @@
             return avatar;
         }
 
-        function addMessage(content, role, withCopy = true, personaMeta = null, useTypewriter = false, attachments = []) {
+        function addMessage(content, role, withCopy = true, personaMeta = null, useTypewriter = false, attachments = [], modelUsed = '', routeReason = '') {
             const wrapper = document.createElement('div');
             wrapper.className = 'msg ' + role;
 
@@ -2479,6 +2543,16 @@
             
             bubble.appendChild(text);
 
+            if (role === 'assistant' && modelUsed) {
+                const modelMeta = document.createElement('div');
+                modelMeta.className = 'bubble-model-meta';
+                modelMeta.textContent = '使用模型: ' + modelUsed;
+                if (routeReason) {
+                    modelMeta.title = routeReason;
+                }
+                bubble.appendChild(modelMeta);
+            }
+
             if (withCopy && content) bubble.appendChild(makeCopyButton(content));
 
             bubbleHost.appendChild(bubble);
@@ -2491,13 +2565,29 @@
             return addMessage('思考中...', 'assistant', false, personaMeta);
         }
 
-        function finalizeAssistantMessage(assistantTextNode, content) {
+        function finalizeAssistantMessage(assistantTextNode, content, modelUsed = '', routeReason = '') {
             assistantTextNode.textContent = content || '已完成。';
             const wrapper = assistantTextNode.closest('.msg');
             const existingActions = wrapper.querySelector('.msg-actions');
             if (existingActions) existingActions.remove();
             const bubble = assistantTextNode.closest('.bubble');
             if (!bubble || !content) return;
+            
+            // 移除舊的模型標籤（如果存在）
+            const existingModelMeta = bubble.querySelector('.bubble-model-meta');
+            if (existingModelMeta) existingModelMeta.remove();
+            
+            // 添加模型標籤
+            if (modelUsed) {
+                const modelMeta = document.createElement('div');
+                modelMeta.className = 'bubble-model-meta';
+                modelMeta.textContent = '使用模型: ' + modelUsed;
+                if (routeReason) {
+                    modelMeta.title = routeReason;
+                }
+                bubble.appendChild(modelMeta);
+            }
+            
             bubble.appendChild(makeCopyButton(content));
         }
 
