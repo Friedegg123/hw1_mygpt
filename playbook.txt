@@ -1,14 +1,18 @@
-# Project Playbook: Personal ChatGPT Web App (HW01)
+# Project Playbook: Personal ChatGPT Web App v2 (HW01)
 
 ## 1. Project Goal
-Develop a custom ChatGPT-like web application that allows users to interact with various LLMs via API, featuring customizable parameters and real-time streaming response.
+Develop a custom ChatGPT-like web application that allows users to interact with various LLMs via API, featuring customizable parameters, real-time streaming response, long-term memory, multimodal understanding, auto routing, and MCP tools.
 
 ## 2. Core Features (Assignment Requirements)
-1. Model Selection: Support multiple models (e.g., via Groq: Llama-3.3-70B, Kimi-k2).
+1. Model Selection: Support multiple models and auto routing.
 2. System Prompt Customization: Users can define the AI's persona/behavior.
-3. API Parameter Control: Users can adjust 'temperature', 'max_tokens', and 'top_p' via UI.
-4. Streaming Output: Implementation of real-time word-by-word text rendering.
-5. Conversation Memory: Maintain a short-term chat history context for each session.
+3. API Parameter Control: Users can adjust temperature, max_tokens, and top_p via UI.
+4. Streaming Output: Implementation of real-time streaming text rendering.
+5. Conversation Memory: Maintain short-term chat history context for each session.
+6. Long-term Memory: Per-user memory vault with keyword-based retrieval.
+7. Multimodal Input: Handle document/image/audio uploads and analysis.
+8. Tool Use + MCP: Built-in tools and MCP tool execution via stdio server.
+9. Export and Stats: Chat export and token usage statistics.
 
 ## 3. Tech Stack
 - Backend: Python (FastAPI)

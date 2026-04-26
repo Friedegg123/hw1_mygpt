@@ -24,8 +24,9 @@
         html,
         body {
             margin: 0;
-            height: 100%;
-            overflow: hidden;
+            min-height: 100%;
+            overflow-x: hidden;
+            overflow-y: auto;
             color: var(--text);
             background: var(--bg);
             font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
@@ -34,7 +35,7 @@
         .layout {
             display: grid;
             grid-template-columns: 250px 1fr;
-            height: 100vh;
+            min-height: 100vh;
             transition: grid-template-columns 0.2s ease;
         }
 
@@ -425,6 +426,113 @@
 
         .composer-wrap {
             width: min(760px, 94%);
+        }
+
+        .attachment-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 8px;
+        }
+
+        .attachment-btn {
+            border: 1px solid var(--line-strong);
+            background: var(--surface);
+            color: var(--text);
+            border-radius: 999px;
+            padding: 7px 12px;
+            font-size: 13px;
+            cursor: pointer;
+            box-shadow: var(--shadow);
+        }
+
+        .attachment-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .attachment-status-line {
+            font-size: 12px;
+            color: #6b7280;
+            margin-top: 6px;
+            min-height: 16px;
+        }
+
+        .attachment-preview-list {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .attachment-preview-card {
+            border: 1px solid rgba(99, 102, 241, 0.22);
+            background: rgba(99, 102, 241, 0.08);
+            border-radius: 10px;
+            padding: 8px 10px;
+        }
+
+        .attachment-preview-title {
+            font-size: 12px;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 4px;
+        }
+
+        .attachment-preview-meta {
+            font-size: 12px;
+            color: #4b5563;
+            line-height: 1.45;
+            white-space: pre-wrap;
+        }
+
+        .attachment-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(99, 102, 241, 0.12);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            color: var(--text);
+            border-radius: 999px;
+            padding: 5px 10px;
+            font-size: 12px;
+        }
+
+        .attachment-chip-text {
+            max-width: 240px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .attachment-remove-btn {
+            border: none;
+            background: transparent;
+            color: inherit;
+            cursor: pointer;
+            font-size: 14px;
+            line-height: 1;
+            padding: 0;
+        }
+
+        .bubble-attachments {
+            margin-bottom: 8px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .bubble-attachment-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            border-radius: 999px;
+            padding: 4px 8px;
+            font-size: 12px;
+            background: rgba(148, 163, 184, 0.14);
+            color: #52606d;
         }
 
         .bottom-bar {
@@ -956,6 +1064,255 @@
             }
 
         }
+
+        /* 長期記憶面板 */
+        .memory-panel-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,.45);
+            z-index: 1200;
+            align-items: flex-start;
+            justify-content: flex-end;
+        }
+        .memory-panel-overlay.open { display: flex; }
+        .memory-panel {
+            background: #1e1e2e;
+            width: min(420px, 100vw);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            box-shadow: -4px 0 20px rgba(0,0,0,.5);
+        }
+        .memory-panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 20px;
+            border-bottom: 1px solid #333;
+            font-weight: 600;
+            font-size: 1rem;
+        }
+        .memory-panel-close {
+            background: none;
+            border: none;
+            color: #aaa;
+            font-size: 1.2rem;
+            cursor: pointer;
+            line-height: 1;
+        }
+        .memory-panel-close:hover { color: #fff; }
+        .memory-add-row {
+            display: flex;
+            gap: 8px;
+            padding: 14px 16px;
+            border-bottom: 1px solid #2a2a3e;
+            flex-wrap: wrap;
+        }
+        .memory-add-row input {
+            flex: 1;
+            min-width: 160px;
+            padding: 7px 10px;
+            border-radius: 6px;
+            border: 1px solid #444;
+            background: #13131f;
+            color: #eee;
+            font-size: .9rem;
+        }
+        .memory-add-row select {
+            padding: 7px 8px;
+            border-radius: 6px;
+            border: 1px solid #444;
+            background: #13131f;
+            color: #eee;
+            font-size: .85rem;
+        }
+        .memory-add-row button {
+            padding: 7px 14px;
+            border-radius: 6px;
+            border: none;
+            background: #5865f2;
+            color: #fff;
+            cursor: pointer;
+            font-size: .85rem;
+            white-space: nowrap;
+        }
+        .memory-add-row button:hover { background: #4752c4; }
+        .memory-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .memory-item {
+            background: #13131f;
+            border: 1px solid #2d2d44;
+            border-radius: 8px;
+            padding: 10px 12px;
+            display: flex;
+            gap: 10px;
+            align-items: flex-start;
+        }
+        .memory-checkbox {
+            margin-top: 4px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .memory-item-content {
+            flex: 1;
+            font-size: .88rem;
+            color: #ddd;
+            line-height: 1.5;
+            word-break: break-word;
+        }
+        .memory-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin: 6px 0 0 0;
+        }
+        .memory-tag {
+            display: inline-block;
+            background: #2a2f4a;
+            color: #5865f2;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: .75rem;
+            cursor: pointer;
+        }
+        .memory-tag:hover {
+            background: #3a3f5a;
+        }
+        .memory-item-meta {
+            font-size: .75rem;
+            color: #666;
+            margin-top: 4px;
+        }
+        .memory-item-del {
+            background: none;
+            border: none;
+            color: #666;
+            cursor: pointer;
+            font-size: 1rem;
+            line-height: 1;
+            padding: 2px 4px;
+            flex-shrink: 0;
+        }
+        .memory-item-del:hover { color: #f55; }
+        
+        /* 記憶篩選和批量操作 */
+        .memory-filters {
+            display: flex;
+            gap: 8px;
+            padding: 12px 16px;
+            border-bottom: 1px solid #2a2a3e;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .memory-filters select {
+            padding: 6px 8px;
+            border-radius: 4px;
+            border: 1px solid #444;
+            background: #13131f;
+            color: #eee;
+            font-size: .85rem;
+            flex: 1;
+            min-width: 120px;
+        }
+        .memory-select-all {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: #ddd;
+            font-size: .85rem;
+            cursor: pointer;
+        }
+        .memory-select-all input[type="checkbox"] {
+            cursor: pointer;
+            width: 16px;
+            height: 16px;
+        }
+        .delete-btn {
+            padding: 6px 12px;
+            border-radius: 4px;
+            border: none;
+            background: #c41e3a;
+            color: #fff;
+            font-size: .85rem;
+            cursor: pointer;
+        }
+        .delete-btn:hover { background: #a01830; }
+        .delete-btn:disabled {
+            background: #555;
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+        
+        .memory-panel-footer {
+            display: flex;
+            gap: 8px;
+            padding: 12px 16px;
+            border-top: 1px solid #2a2a3e;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+        }
+        .memory-panel-footer button {
+            padding: 6px 12px;
+            border-radius: 4px;
+            border: 1px solid #444;
+            background: #13131f;
+            color: #ddd;
+            font-size: .85rem;
+            cursor: pointer;
+        }
+        .memory-panel-footer button:hover {
+            background: #1a1a28;
+            border-color: #5865f2;
+        }
+
+        /* 聊天統計欄 */
+        .chat-stats-bar {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 8px 16px;
+            background: #0a0e27;
+            border-top: 1px solid #1a1f3a;
+            border-bottom: 1px solid #1a1f3a;
+            font-size: .85rem;
+            color: #999;
+        }
+        .token-stats {
+            flex: 0 0 auto;
+            color: #b0b0c0;
+            font-weight: 500;
+        }
+        .token-stats.warning { color: #ff6b6b; }
+        
+        /* 導出按鈕 */
+        .action-btn {
+            padding: 6px 12px;
+            border-radius: 4px;
+            border: 1px solid #444;
+            background: #1a1f3a;
+            color: #b0b0c0;
+            font-size: .85rem;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.2s;
+        }
+        .action-btn:hover {
+            background: #2a2f4a;
+            color: #ddd;
+        }
+        .memory-empty {
+            text-align: center;
+            color: #555;
+            font-size: .88rem;
+            padding: 40px 0;
+        }
     </style>
 </head>
 <body>
@@ -1045,6 +1402,7 @@
                     <button id="registerButton" class="btn-light" type="button">免費註冊</button>
                     <div id="authUserBox" class="auth-user" hidden>
                         <span id="authNickname" class="auth-nickname"></span>
+                        <button id="memoryButton" class="btn-light" type="button" title="長期記憶">&#x1F9E0; 記憶</button>
                         <button id="logoutButton" class="btn-light" type="button">登出</button>
                     </div>
                 </div>
@@ -1058,8 +1416,23 @@
                     <div id="chatMessages" class="chat-list" aria-live="polite"></div>
                 </div>
 
+                <div class="chat-stats-bar">
+                    <div id="tokenStats" class="token-stats" title="Token 統計">
+                        <span id="currentTokens">0</span> / <span id="maxTokensDisplay">1024</span> tokens
+                    </div>
+                    <button id="exportChatBtn" class="action-btn" type="button" title="導出對話">📥 導出 Markdown</button>
+                    <button id="exportJsonBtn" class="action-btn" type="button" title="導出為 JSON">📊 導出 JSON</button>
+                </div>
+
                 <div class="bottom-bar">
                     <div class="composer-wrap">
+                        <div class="attachment-toolbar">
+                            <button id="attachmentButton" class="attachment-btn" type="button">+ 附件</button>
+                            <input id="attachmentInput" type="file" hidden accept=".txt,.md,.csv,.json,.pdf,.docx,image/*,audio/*" />
+                            <div id="attachmentList" class="attachment-list"></div>
+                        </div>
+                        <div id="attachmentStatusLine" class="attachment-status-line"></div>
+                        <div id="attachmentPreviewList" class="attachment-preview-list"></div>
                         <form id="messageForm" class="composer" autocomplete="off">
                             <button id="voiceInputButton" class="icon-btn" type="button" aria-label="語音輸入" title="語音輸入">🎤</button>
                             <input id="messageInput" type="text" placeholder="提問時請簡短清楚 (輸入 / 查看快捷指令)" />
@@ -1078,6 +1451,48 @@
 
     <button id="selectionAskBtn" class="selection-ask-btn" type="button">詢問這段</button>
     <div id="shortcutHint" class="shortcut-hint"></div>
+
+    <!-- 長期記憶面板 -->
+    <div id="memoryPanelOverlay" class="memory-panel-overlay" role="dialog" aria-modal="true" aria-label="長期記憶">
+        <div class="memory-panel">
+            <div class="memory-panel-header">
+                <span>&#x1F9E0; 長期記憶</span>
+                <button id="closeMemoryPanel" class="memory-panel-close" type="button">&#x2715;</button>
+            </div>
+            <div class="memory-add-row">
+                <input id="memoryInput" type="text" placeholder="輸入要記住的內容…" maxlength="300" />
+                <input id="memoryTags" type="text" placeholder="標籤（逗號分隔）" maxlength="100" />
+                <select id="memoryImportance">
+                    <option value="3">低重要</option>
+                    <option value="5" selected>一般</option>
+                    <option value="8">重要</option>
+                    <option value="10">非常重要</option>
+                </select>
+                <button id="addMemoryBtn" type="button">新增</button>
+            </div>
+            <div class="memory-filters">
+                <select id="memoryTagFilter" aria-label="按標籤篩選">
+                    <option value="">所有標籤</option>
+                </select>
+                <select id="memoryDaysFilter" aria-label="按時間篩選">
+                    <option value="">全部時間</option>
+                    <option value="7">最近 7 天</option>
+                    <option value="30">最近 30 天</option>
+                </select>
+                <label class="memory-select-all">
+                    <input id="selectAllMemories" type="checkbox" aria-label="全選記憶" />
+                    <span>全選</span>
+                </label>
+                <button id="deleteSelectedMemories" class="delete-btn" type="button" disabled>刪除選中</button>
+            </div>
+            <div id="memoryList" class="memory-list"></div>
+            <div class="memory-panel-footer">
+                <button id="backupBtn" type="button" class="btn-light">💾 備份</button>
+                <button id="restoreBtn" type="button" class="btn-light">📥 還原</button>
+                <input id="restoreInput" type="file" accept=".bak,.json" hidden />
+            </div>
+        </div>
+    </div>
 
     <script>
         const STORAGE_KEYS = {
@@ -1105,11 +1520,17 @@
         let typewriterSpeed = 20; // 打字機速度(毫秒)
         let currentSearchResults = [];
         let 現在是新增模式 = false; // 追蹤是否正在新增模式
+        let pendingAttachments = [];
 
         const elements = {
             layoutRoot: document.getElementById('layoutRoot'),
             chatMessages: document.getElementById('chatMessages'),
             messageInput: document.getElementById('messageInput'),
+            attachmentButton: document.getElementById('attachmentButton'),
+            attachmentInput: document.getElementById('attachmentInput'),
+            attachmentList: document.getElementById('attachmentList'),
+            attachmentStatusLine: document.getElementById('attachmentStatusLine'),
+            attachmentPreviewList: document.getElementById('attachmentPreviewList'),
             voiceInputButton: document.getElementById('voiceInputButton'),
             sendButton: document.getElementById('sendButton'),
             stopButton: document.getElementById('stopButton'),
@@ -1146,7 +1567,27 @@
             searchInput: document.getElementById('searchInput'),
             searchButton: document.getElementById('searchButton'),
             searchResults: document.getElementById('searchResults'),
-            shortcutHint: document.getElementById('shortcutHint')
+            shortcutHint: document.getElementById('shortcutHint'),
+            memoryButton: document.getElementById('memoryButton'),
+            memoryPanelOverlay: document.getElementById('memoryPanelOverlay'),
+            closeMemoryPanel: document.getElementById('closeMemoryPanel'),
+            memoryInput: document.getElementById('memoryInput'),
+            memoryTags: document.getElementById('memoryTags'),
+            memoryImportance: document.getElementById('memoryImportance'),
+            addMemoryBtn: document.getElementById('addMemoryBtn'),
+            memoryList: document.getElementById('memoryList'),
+            memoryTagFilter: document.getElementById('memoryTagFilter'),
+            memoryDaysFilter: document.getElementById('memoryDaysFilter'),
+            selectAllMemories: document.getElementById('selectAllMemories'),
+            deleteSelectedMemories: document.getElementById('deleteSelectedMemories'),
+            backupBtn: document.getElementById('backupBtn'),
+            restoreBtn: document.getElementById('restoreBtn'),
+            restoreInput: document.getElementById('restoreInput'),
+            exportChatBtn: document.getElementById('exportChatBtn'),
+            exportJsonBtn: document.getElementById('exportJsonBtn'),
+            tokenStats: document.getElementById('tokenStats'),
+            currentTokens: document.getElementById('currentTokens'),
+            maxTokensDisplay: document.getElementById('maxTokensDisplay')
         };
 
         const DEFAULT_PERSONAS = [
@@ -1234,6 +1675,7 @@
             elements.registerButton.hidden = loggedIn;
             elements.authUserBox.hidden = !loggedIn;
             elements.authNickname.textContent = loggedIn ? currentUser.nickname : '';
+            elements.memoryButton.hidden = !loggedIn;
         }
 
         function goToAuthPage(mode) {
@@ -1666,6 +2108,7 @@
             renderRoomList();
             renderCurrentRoom();
             saveRoomsToStorage();
+            updateTokenStats();
         }
 
         function setRoomTitle(id, title) {
@@ -1746,7 +2189,7 @@
             room.history.forEach((item, index) => {
                 // 只對最後一個AI回應使用打字機效果
                 const isLastAssistant = item.role === 'assistant' && index === room.history.length - 1;
-                addMessage(item.content, item.role, true, item.personaMeta || null, isLastAssistant);
+                addMessage(item.content, item.role, true, item.personaMeta || null, isLastAssistant, item.attachments || []);
             });
             
             showStatus('');
@@ -1795,23 +2238,28 @@
 
         async function sendMessage() {
             const message = elements.messageInput.value.trim();
-            if (!message || isStreaming) return;
+            if ((!message && pendingAttachments.length === 0) || isStreaming) return;
 
             const room = getCurrentRoom();
             if (!room) return;
 
             // 處理快捷指令
             const processedMessage = processShortcuts(message);
+            const attachmentsForMessage = pendingAttachments.map(item => ({ ...item }));
+            const displayMessage = attachmentsForMessage.length
+                ? buildDisplayMessage(message || '已附加檔案', attachmentsForMessage)
+                : message;
 
             if (!room.history.length) {
-                setRoomTitle(room.id, message.slice(0, 18) || '新對話');
+                setRoomTitle(room.id, (message || attachmentsForMessage[0]?.name || '新對話').slice(0, 18) || '新對話');
             }
 
             document.body.classList.add('has-chat');
-            addMessage(message, 'user');
-            room.history.push({ role: 'user', content: processedMessage });
+            addMessage(displayMessage, 'user', true, null, false, attachmentsForMessage);
+            room.history.push({ role: 'user', content: processedMessage || '請根據附件回答。', attachments: attachmentsForMessage });
             saveRoomsToStorage();
             elements.messageInput.value = '';
+            clearPendingAttachments();
             await streamAssistantReply();
         }
 
@@ -1836,7 +2284,9 @@
                     messages: room.history.slice(-10),
                     temperature: parseFloat(elements.temperature.value || '0.7'),
                     max_tokens: parseInt(elements.maxTokens.value || '1024', 10),
-                    top_p: 1.0
+                    top_p: 1.0,
+                    username: currentUser ? currentUser.username : null,
+                    attachments: getLatestUserAttachments(room.history)
                 };
 
                 const response = await fetch('/api/chat', {
@@ -1865,6 +2315,31 @@
                         try { data = JSON.parse(payload); } catch { continue; }
 
                         if (data.error) throw new Error(data.error);
+
+                        if (data.model_selected) {
+                            const routeReason = data.route_reason ? ' | ' + data.route_reason : '';
+                            showStatus('已自動選擇模型：' + data.model_selected + routeReason);
+                            continue;
+                        }
+
+                        if (data.tool_used) {
+                            showStatus('已啟用工具：' + data.tool_used);
+                            continue;
+                        }
+
+                        if (data.token_usage) {
+                            const usage = data.token_usage;
+                            const totalTokens = usage.total_tokens || 0;
+                            elements.currentTokens.textContent = String(totalTokens);
+                            const maxTokens = parseInt(elements.maxTokens.value || '1024', 10);
+                            const ratio = maxTokens > 0 ? totalTokens / maxTokens : 0;
+                            if (ratio > 0.8) {
+                                elements.tokenStats.classList.add('warning');
+                            } else {
+                                elements.tokenStats.classList.remove('warning');
+                            }
+                            continue;
+                        }
 
                         if (data.done) {
                             if (assistantContent) {
@@ -1913,6 +2388,7 @@
                 isStreaming = false;
                 setButtonState(false);
                 scrollToBottom();
+                updateTokenStats();
             }
         }
 
@@ -1957,7 +2433,7 @@
             return avatar;
         }
 
-        function addMessage(content, role, withCopy = true, personaMeta = null, useTypewriter = false) {
+        function addMessage(content, role, withCopy = true, personaMeta = null, useTypewriter = false, attachments = []) {
             const wrapper = document.createElement('div');
             wrapper.className = 'msg ' + role;
 
@@ -1977,6 +2453,18 @@
                 header.className = 'bubble-header';
                 header.textContent = personaMeta && personaMeta.displayName ? personaMeta.displayName : 'AI 助手';
                 bubble.appendChild(header);
+            }
+
+            if (attachments.length) {
+                const attachmentHost = document.createElement('div');
+                attachmentHost.className = 'bubble-attachments';
+                attachments.forEach((attachment) => {
+                    const tag = document.createElement('div');
+                    tag.className = 'bubble-attachment-tag';
+                    tag.textContent = `${attachment.type}: ${attachment.name}`;
+                    attachmentHost.appendChild(tag);
+                });
+                bubble.appendChild(attachmentHost);
             }
 
             const text = document.createElement('div');
@@ -2082,6 +2570,132 @@
 
         function showStatus(text) {
             elements.statusLine.textContent = text;
+        }
+
+        function setAttachmentStatus(text) {
+            elements.attachmentStatusLine.textContent = text || '';
+        }
+
+        function toPreviewText(raw, maxLen = 180) {
+            if (!raw) return '';
+            const trimmed = String(raw).replace(/\s+/g, ' ').trim();
+            return trimmed.length <= maxLen ? trimmed : trimmed.slice(0, maxLen) + '...';
+        }
+
+        function renderPendingAttachments() {
+            elements.attachmentList.innerHTML = '';
+            elements.attachmentPreviewList.innerHTML = '';
+
+            if (!pendingAttachments.length) {
+                setAttachmentStatus('');
+            }
+
+            pendingAttachments.forEach((attachment, index) => {
+                const chip = document.createElement('div');
+                chip.className = 'attachment-chip';
+
+                const chipText = document.createElement('span');
+                chipText.className = 'attachment-chip-text';
+                chipText.textContent = `${attachment.type}: ${attachment.name}`;
+
+                const removeButton = document.createElement('button');
+                removeButton.type = 'button';
+                removeButton.className = 'attachment-remove-btn';
+                removeButton.textContent = '×';
+                removeButton.addEventListener('click', () => {
+                    pendingAttachments.splice(index, 1);
+                    renderPendingAttachments();
+                });
+
+                chip.appendChild(chipText);
+                chip.appendChild(removeButton);
+                elements.attachmentList.appendChild(chip);
+
+                const preview = document.createElement('div');
+                preview.className = 'attachment-preview-card';
+
+                const previewTitle = document.createElement('div');
+                previewTitle.className = 'attachment-preview-title';
+                previewTitle.textContent = `${attachment.type}: ${attachment.name}`;
+
+                const previewMeta = document.createElement('div');
+                previewMeta.className = 'attachment-preview-meta';
+                const summaryText = toPreviewText(attachment.summary, 140);
+                const extractedText = toPreviewText(attachment.extracted_text, 180);
+                previewMeta.textContent = [
+                    summaryText ? `摘要：${summaryText}` : '',
+                    extractedText ? `內容：${extractedText}` : '',
+                ].filter(Boolean).join('\n');
+
+                preview.appendChild(previewTitle);
+                preview.appendChild(previewMeta);
+                elements.attachmentPreviewList.appendChild(preview);
+            });
+        }
+
+        function clearPendingAttachments() {
+            pendingAttachments = [];
+            elements.attachmentInput.value = '';
+            renderPendingAttachments();
+            setAttachmentStatus('');
+        }
+
+        function buildDisplayMessage(message, attachments) {
+            const attachmentSummary = attachments.map((item) => `[${item.type}] ${item.name}`).join(' ');
+            return message ? `${message}\n\n附件: ${attachmentSummary}` : `附件: ${attachmentSummary}`;
+        }
+
+        function getLatestUserAttachments(history) {
+            for (let i = history.length - 1; i >= 0; i--) {
+                if (history[i].role === 'user') {
+                    return Array.isArray(history[i].attachments) ? history[i].attachments : [];
+                }
+            }
+            return [];
+        }
+
+        async function uploadSelectedAttachment(file) {
+            const formData = new FormData();
+            formData.append('file', file);
+            if (currentUser && currentUser.username) {
+                formData.append('username', currentUser.username);
+                formData.append('auto_save_memory', 'true');
+            }
+
+            const response = await fetch('/api/upload', {
+                method: 'POST',
+                body: formData,
+            });
+
+            if (!response.ok) {
+                throw new Error('HTTP ' + response.status);
+            }
+
+            return response.json();
+        }
+
+        async function handleAttachmentSelection(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+
+            showStatus('正在分析附件...');
+            setAttachmentStatus(`解析中：${file.name}`);
+            try {
+                const attachment = await uploadSelectedAttachment(file);
+                pendingAttachments.push(attachment);
+                renderPendingAttachments();
+                showStatus('附件已加入：' + attachment.name);
+                if (attachment.memory_saved) {
+                    setAttachmentStatus(`解析完成：${attachment.name}（已同步到長期記憶）`);
+                } else {
+                    setAttachmentStatus(`解析完成：${attachment.name}`);
+                }
+            } catch (error) {
+                showStatus('附件分析失敗：' + error.message);
+                setAttachmentStatus(`解析失敗：${file.name}`);
+            } finally {
+                elements.attachmentInput.value = '';
+            }
         }
 
         function getSelectionInfoFromChat() {
@@ -2320,6 +2934,7 @@
             }
             if (typeof settings.temperature === 'string') elements.temperature.value = settings.temperature;
             if (typeof settings.maxTokens === 'string') elements.maxTokens.value = settings.maxTokens;
+            elements.maxTokensDisplay.textContent = elements.maxTokens.value;
         }
 
         // ── Models ────────────────────────────────────────────────────
@@ -2343,8 +2958,8 @@
             } catch {
                 elements.modelSelect.innerHTML = '';
                 const fallback = document.createElement('option');
-                fallback.value = 'llama-3.3-70b-versatile';
-                fallback.textContent = 'Llama 3.3 70B';
+                fallback.value = 'auto';
+                fallback.textContent = 'Auto Select';
                 elements.modelSelect.appendChild(fallback);
                 if (savedSettings.model) elements.modelSelect.value = savedSettings.model;
                 showStatus('模型清單載入失敗，已使用預設模型。');
@@ -2366,6 +2981,8 @@
             }
 
             elements.messageForm.addEventListener('submit', e => { e.preventDefault(); sendMessage(); });
+            elements.attachmentButton.addEventListener('click', () => elements.attachmentInput.click());
+            elements.attachmentInput.addEventListener('change', handleAttachmentSelection);
             elements.toggleSidebarBtnTop.addEventListener('click', toggleSidebar);
             elements.toggleSidebarBtnInSidebar.addEventListener('click', toggleSidebar);
             elements.newRoomBtn.addEventListener('click', createRoom);
@@ -2387,7 +3004,11 @@
 
             elements.systemPrompt.addEventListener('input', saveSettingsToStorage);
             elements.temperature.addEventListener('input', saveSettingsToStorage);
-            elements.maxTokens.addEventListener('input', saveSettingsToStorage);
+            elements.maxTokens.addEventListener('input', () => {
+                saveSettingsToStorage();
+                elements.maxTokensDisplay.textContent = elements.maxTokens.value;
+                updateTokenStats();
+            });
             elements.modelSelect.addEventListener('change', saveSettingsToStorage);
 
             // 新功能事件監聽器
@@ -2448,7 +3069,315 @@
             document.addEventListener('mouseup', handleSelectionChange);
             document.addEventListener('keyup', handleSelectionChange);
             document.addEventListener('scroll', hideSelectionAskButton, true);
+
+            // 長期記憶面板
+            elements.memoryButton.addEventListener('click', openMemoryPanel);
+            elements.closeMemoryPanel.addEventListener('click', closeMemoryPanel);
+            elements.memoryPanelOverlay.addEventListener('click', (e) => {
+                if (e.target === elements.memoryPanelOverlay) closeMemoryPanel();
+            });
+            elements.addMemoryBtn.addEventListener('click', addMemory);
+            elements.memoryInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') { e.preventDefault(); addMemory(); }
+            });
+            elements.memoryTagFilter.addEventListener('change', filterMemories);
+            elements.memoryDaysFilter.addEventListener('change', filterMemories);
+            elements.selectAllMemories.addEventListener('change', (e) => {
+                document.querySelectorAll('.memory-checkbox').forEach(cb => {
+                    cb.checked = e.target.checked;
+                });
+                updateDeleteButtonState();
+            });
+            elements.deleteSelectedMemories.addEventListener('click', batchDeleteMemories);
+            elements.backupBtn.addEventListener('click', backupData);
+            elements.restoreBtn.addEventListener('click', triggerRestoreInput);
+            elements.restoreInput.addEventListener('change', restoreData);
+            
+            // 聊天導出
+            elements.exportChatBtn.addEventListener('click', () => exportChat('markdown'));
+            elements.exportJsonBtn.addEventListener('click', () => exportChat('json'));
         });
+
+        // ─── 長期記憶 JS ─────────────────────────────────────────────────────────────
+        async function openMemoryPanel() {
+            elements.memoryPanelOverlay.classList.add('open');
+            await loadAndRenderMemories();
+        }
+        function closeMemoryPanel() {
+            elements.memoryPanelOverlay.classList.remove('open');
+        }
+        async function loadAndRenderMemories() {
+            if (!currentUser) return;
+            elements.memoryList.innerHTML = '<div class="memory-empty">載入中…</div>';
+            try {
+                const res = await fetch(`/api/memory/${encodeURIComponent(currentUser.username)}`);
+                if (!res.ok) throw new Error(res.status);
+                const data = await res.json();
+                renderMemoryList(data.memories || []);
+                
+                // 更新標籤篩選器
+                const allTags = new Set();
+                (data.memories || []).forEach(m => {
+                    (m.tags || []).forEach(tag => allTags.add(tag));
+                });
+                
+                const currentTag = elements.memoryTagFilter.value;
+                elements.memoryTagFilter.innerHTML = '<option value="">所有標籤</option>' +
+                    Array.from(allTags).sort().map(tag => 
+                        `<option value="${escapeHtml(tag)}" ${tag === currentTag ? 'selected' : ''}>${escapeHtml(tag)}</option>`
+                    ).join('');
+            } catch (e) {
+                elements.memoryList.innerHTML = '<div class="memory-empty">載入失敗</div>';
+            }
+        }
+        function renderMemoryList(memories) {
+            if (!memories.length) {
+                elements.memoryList.innerHTML = '<div class="memory-empty">還沒有記憶，新增一筆試試看！</div>';
+                return;
+            }
+            const importanceLabel = { 3: '低', 5: '一般', 8: '高', 10: '最高' };
+            elements.memoryList.innerHTML = memories.slice().reverse().map(m => {
+                const date = m.created_at ? m.created_at.slice(0, 10) : '';
+                const imp = importanceLabel[m.importance] || m.importance;
+                const tags = m.tags && m.tags.length > 0 
+                    ? `<span class="memory-tags">${m.tags.map(t => `<span class="memory-tag">#${escapeHtml(t)}</span>`).join('')}</span>`
+                    : '';
+                return `<div class="memory-item" data-id="${m.id}">
+                    <input type="checkbox" class="memory-checkbox" data-id="${m.id}" aria-label="選中此記憶" />
+                    <div class="memory-item-content">
+                        ${escapeHtml(m.content)}
+                        ${tags}
+                        <div class="memory-item-meta">重要性: ${imp} &nbsp;·&nbsp; ${date}</div>
+                    </div>
+                    <button class="memory-item-del" title="刪除" onclick="deleteMemory('${m.id}')">✕</button>
+                </div>`;
+            }).join('');
+            
+            // 綁定複選框事件
+            document.querySelectorAll('.memory-checkbox').forEach(checkbox => {
+                checkbox.addEventListener('change', updateDeleteButtonState);
+            });
+        }
+        function escapeHtml(str) {
+            return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+        }
+        async function addMemory() {
+            if (!currentUser) return;
+            const content = elements.memoryInput.value.trim();
+            if (!content) return;
+            const importance = parseInt(elements.memoryImportance.value, 10);
+            const tagsText = elements.memoryTags.value.trim();
+            const tags = tagsText ? tagsText.split(',').map(t => t.trim()).filter(t => t) : [];
+            try {
+                const res = await fetch(`/api/memory/${encodeURIComponent(currentUser.username)}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ content, importance, tags })
+                });
+                if (!res.ok) throw new Error(res.status);
+                elements.memoryInput.value = '';
+                elements.memoryTags.value = '';
+                await loadAndRenderMemories();
+            } catch (e) {
+                alert('新增記憶失敗: ' + e.message);
+            }
+        }
+        async function deleteMemory(memoryId) {
+            if (!currentUser) return;
+            try {
+                const res = await fetch(`/api/memory/${encodeURIComponent(currentUser.username)}/${encodeURIComponent(memoryId)}`, {
+                    method: 'DELETE'
+                });
+                if (!res.ok) throw new Error(res.status);
+                await loadAndRenderMemories();
+            } catch (e) {
+                alert('刪除記憶失敗: ' + e.message);
+            }
+        }
+        
+        // ─── 記憶批量操作 ───────────────────────────────────────────────
+        function updateDeleteButtonState() {
+            const checked = document.querySelectorAll('.memory-checkbox:checked').length > 0;
+            elements.deleteSelectedMemories.disabled = !checked;
+        }
+        
+        async function batchDeleteMemories() {
+            const checkedIds = Array.from(document.querySelectorAll('.memory-checkbox:checked'))
+                .map(cb => cb.getAttribute('data-id'));
+            if (!checkedIds.length) {
+                alert('請選擇要刪除的記憶');
+                return;
+            }
+            if (!confirm(`確定要刪除 ${checkedIds.length} 筆記憶嗎？`)) return;
+            
+            try {
+                const res = await fetch(`/api/memory/${encodeURIComponent(currentUser.username)}/batch-delete`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ memory_ids: checkedIds })
+                });
+                if (!res.ok) throw new Error(res.status);
+                await loadAndRenderMemories();
+            } catch (e) {
+                alert('批量刪除失敗: ' + e.message);
+            }
+        }
+        
+        // ─── 記憶篩選 ─────────────────────────────────────────────────
+        async function filterMemories() {
+            if (!currentUser) return;
+            const tag = elements.memoryTagFilter.value || undefined;
+            const days = elements.memoryDaysFilter.value ? parseInt(elements.memoryDaysFilter.value) : undefined;
+            
+            try {
+                const params = new URLSearchParams();
+                if (tag) params.append('tag', tag);
+                if (days) params.append('days', days);
+                
+                const url = `/api/memory/${encodeURIComponent(currentUser.username)}/search?${params}`;
+                const res = await fetch(url);
+                if (!res.ok) throw new Error(res.status);
+                const data = await res.json();
+                renderMemoryList(data.memories || []);
+            } catch (e) {
+                alert('篩選記憶失敗: ' + e.message);
+            }
+        }
+        
+        // ─── 聊天導出 ─────────────────────────────────────────────────
+        async function exportChat(format = 'markdown') {
+            const room = rooms.find(r => r.id === currentRoomId);
+            if (!room || !room.history.length) {
+                alert('沒有聊天記錄可導出');
+                return;
+            }
+            
+            try {
+                const res = await fetch('/api/export/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        room_title: room.title,
+                        messages: room.history,
+                        format: format,
+                        username: currentUser?.username
+                    })
+                });
+                
+                if (!res.ok) throw new Error(res.status);
+                const data = await res.json();
+                
+                // 下載檔案
+                const exportContent = format === 'json'
+                    ? JSON.stringify(data.data, null, 2)
+                    : data.data;
+                const blob = new Blob([exportContent], { 
+                    type: format === 'json' ? 'application/json' : 'text/markdown' 
+                });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = data.filename;
+                a.click();
+                URL.revokeObjectURL(url);
+            } catch (e) {
+                alert('導出失敗: ' + e.message);
+            }
+        }
+        
+        // ─── 聊天統計 ─────────────────────────────────────────────────
+        function updateTokenStats() {
+            const room = rooms.find(r => r.id === currentRoomId);
+            if (!room) return;
+            
+            let totalTokens = 0;
+            room.history.forEach(msg => {
+                const text = msg.content || '';
+                const chineseCount = (text.match(/[\u4e00-\u9fff]/g) || []).length;
+                const otherCount = text.length - chineseCount;
+                const msgTokens = Math.ceil((chineseCount + 2) / 3) + Math.ceil(otherCount / 4);
+                totalTokens += msgTokens + 4; // 每條訊息額外 4 tokens
+            });
+            
+            const maxTokens = parseInt(elements.maxTokensDisplay.textContent || '1024', 10);
+            elements.currentTokens.textContent = totalTokens;
+            
+            // 警告提示
+            const percentage = totalTokens / maxTokens;
+            if (percentage > 0.8) {
+                elements.tokenStats.classList.add('warning');
+            } else {
+                elements.tokenStats.classList.remove('warning');
+            }
+        }
+        
+        // ─── 備份和還原 ───────────────────────────────────────────────
+        async function backupData() {
+            if (!currentUser) {
+                alert('請先登入');
+                return;
+            }
+            
+            try {
+                const res = await fetch('/api/export/backup', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        username: currentUser.username,
+                        data: { rooms, memories: [] }
+                    })
+                });
+                
+                if (!res.ok) throw new Error(res.status);
+                const data = await res.json();
+                
+                // 下載備份檔案
+                const blob = new Blob([data.backup_encoded], { type: 'application/octet-stream' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = data.filename;
+                a.click();
+                URL.revokeObjectURL(url);
+                alert('備份已下載');
+            } catch (e) {
+                alert('備份失敗: ' + e.message);
+            }
+        }
+        
+        function triggerRestoreInput() {
+            elements.restoreInput.click();
+        }
+        
+        async function restoreData(event) {
+            if (!currentUser) {
+                alert('請先登入');
+                return;
+            }
+            
+            const file = event.target.files?.[0];
+            if (!file) return;
+            
+            try {
+                const content = await file.text();
+                const res = await fetch('/api/import/backup', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        username: currentUser.username,
+                        backup_data: content
+                    })
+                });
+                
+                if (!res.ok) throw new Error(res.status);
+                const data = await res.json();
+                alert(`備份已還原 (${data.rooms_count} 個聊天室, ${data.memories_count} 筆記憶)`);
+                // 重新載入
+                location.reload();
+            } catch (e) {
+                alert('還原失敗: ' + e.message);
+            }
+        }
     </script>
 </body>
 </html>

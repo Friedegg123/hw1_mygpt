@@ -1,242 +1,98 @@
-# 🤖 極簡 AI 對話應用
+# Personal ChatGPT Web App v2
 
-一個功能豐富、介面簡潔的AI聊天應用，支援多種AI模型、角色人設管理、智能快捷指令等創新功能。
+A feature-rich AI chat web app built with FastAPI + HTML/JS frontend, upgraded to v2 with long-term memory, multimodal input, auto model routing, tool use, and MCP integration.
 
-![AI Chat Demo](https://img.shields.io/badge/AI-Chat-blue) ![License](https://img.shields.io/badge/license-MIT-green)
+## v2 Highlights
 
-## ✨ 主要功能
+- Chat export
+  - Export room chat as Markdown
+  - Export room chat as JSON
+- Token usage statistics
+  - Input/output/total token estimation from backend stream metadata
+  - Frontend token usage indicator with high-usage warning
+- Enhanced memory panel
+  - Add memory with tags
+  - Filter by tag
+  - Filter by time range (7 days / 30 days / all)
+  - Batch delete selected memories
+- Long-term memory
+  - Per-user memory vault in data/memories
+  - Keyword-based retrieval and prompt context injection
+- Multimodal support
+  - Document parsing: txt, md, csv, json, pdf, docx
+  - Image analysis
+  - Audio analysis/transcription
+- Auto routing
+  - Auto choose model by intent, message characteristics, and attachment type
+- Tools and MCP
+  - Built-in tools: calculator, current_time, memory_search
+  - MCP tools via stdio server: read_file, list_directory, fetch_url, write_file
+- Authentication
+  - Register/login and per-user scoped data
 
-### 🧠 **核心對話功能** 
-- **多AI模型支援**：Llama 3.3 70B、Llama 3.1 70B/8B、Mixtral 8x7B、Gemma 2 9B
-- **串流回應**：即時顯示AI回應，支援中斷生成
-- **多聊天室**：支援多個對話會話，獨立管理
-- **語音輸入**：支援繁體中文語音輸入 (Web Speech API)
+## Tech Stack
 
-### 🎭 **角色人設系統**
-- **預設角色**：友善助理、耐心老師、程式教練
-- **自訂人設**：創建個性化AI角色，包含專屬頭像和人格設定
-- **角色記憶**：每個角色維持獨立的對話風格
-- **一鍵切換**：快速切換不同專業領域的AI助手
+- Backend: FastAPI
+- Frontend: HTML/CSS/Vanilla JavaScript
+- LLM APIs: Groq-compatible OpenAI SDK + Gemini API
+- Protocol: MCP (Model Context Protocol) via stdio
 
-### ⚡ **效率增強工具**
-- **智能快捷指令**：
-  - `/sum` - 總結內容
-  - `/trans` - 翻譯成英文  
-  - `/code` - 生成程式碼
-  - `/explain` - 簡化解釋
-  - `/fix` - 錯誤修正
-  - 更多指令...
-- **即時搜尋**：全文搜索所有對話記錄，高亮關鍵字
-- **打字機效果**：優雅的文字動畫顯示
-- **文本選取詢問**：選擇任意文字快速提問
+## Project Structure
 
-### 🔐 **用戶管理**
-- **多用戶支援**：註冊/登入系統，數據完全隔離
-- **本地存儲**：資料儲存在本機，保護隱私
-- **訪客模式**：無需註冊即可使用（不保存記錄）
-- **設定同步**：用戶個人設定自動保存
+- main.py: FastAPI backend
+- mcp_server.py: MCP tool server
+- index.html: main web UI
+- auth.html: login/register UI
+- requirements.txt: dependencies
+- data/users.json: user records
+- data/memories: per-user memory files
 
-## 🚀 快速開始
+## Quick Start
 
-### 環境需求
-- Python 3.8+
-- 支援現代瀏覽器（Chrome, Firefox, Safari, Edge）
+1) Create and activate virtual environment
 
-### 安裝步驟
+- Linux/macOS
+  - python -m venv .venv
+  - source .venv/bin/activate
 
-1. **克隆專案**
-```bash
-git clone https://github.com/your-username/ai-chat-app.git
-cd ai-chat-app
-```
+2) Install dependencies
 
-2. **創建虛擬環境**
-```bash
-python -m venv .venv
-source .venv/bin/activate  # Windows: .venv\Scripts\activate
-```
+- pip install -r requirements.txt
 
-3. **安裝依賴**
-```bash
-pip install -r requirements.txt
-```
+3) Configure environment variables in .env
 
-4. **設定環境變數**
-```bash
-# 創建 .env 檔案並添加 API 金鑰
-echo "GROQ_API_KEY=your_groq_api_key_here" > .env
-```
+- GROQ_API_KEY=your_key
+- OPENAI_API_KEY=your_key_optional
+- GEMINI_API_KEY=your_key_optional
 
-5. **啟動應用**
-```bash
-python main.py
-```
+4) Start server
 
-6. **開啟瀏覽器**
-訪問：`http://localhost:8000`
+- python main.py
 
-## 📁 專案結構
+5) Open app
 
-```
-ai-chat-app/
-├── main.py              # FastAPI 後端服務
-├── index.html           # 前端主頁面
-├── auth.html           # 登入/註冊頁面
-├── requirements.txt    # Python 依賴
-├── data/
-│   └── users.json     # 用戶資料（自動生成）
-├── .env               # 環境變數（需自建）
-└── README.md         # 專案說明
-```
-chmod +x start.sh
-./start.sh
+- http://localhost:8000
 
-# 方法二：直接啟動
-python main.py
+## API Endpoints (v2)
 
-# 方法三：使用 uvicorn
-uvicorn main:app --host 0.0.0.0 --port 8000 --reload
-```
+- GET /api
+- GET /api/version
+- GET /api/health
+- GET /api/models
+- POST /api/chat
+- GET /api/tools
+- POST /api/tools/execute
+- POST /api/upload
+- POST /api/export/chat
+- POST /api/export/backup
+- POST /api/import/backup
+- GET /api/memory/{username}
+- POST /api/memory/{username}
+- PUT /api/memory/{username}/{memory_id}
+- DELETE /api/memory/{username}/{memory_id}
+- GET /api/memory/{username}/search
+- POST /api/memory/{username}/batch-delete
 
-### 3. 驗證運行
-- 應用地址：http://localhost:8000
-- API 文檔：http://localhost:8000/docs
-- 健康檢查：http://localhost:8000/health
+## Version
 
-## API 端點
-
-### `GET /` 
-根路由，返回應用狀態
-
-### `GET /models`
-取得支援的模型列表
-
-### `GET /health`
-健康檢查端點
-
-### `POST /chat`
-主要聊天端點，支援串流回應
-
-**請求參數：**
-```json
-{
-  "model": "llama-3.3-70b-versatile",
-  "system_prompt": "You are a helpful assistant.",
-  "messages": [
-    {
-      "role": "user",
-      "content": "Hello!"
-    }
-  ],
-  "temperature": 0.7,
-  "max_tokens": 1024,
-  "top_p": 1.0
-}
-```
-
-## 測試範例
-
-### 使用 curl 測試基本功能
-```bash
-# 測試健康檢查
-curl http://localhost:8000/health
-
-# 測試模型列表
-curl http://localhost:8000/models
-
-# 測試聊天 API
-curl -X POST "http://localhost:8000/chat" \
-     -H "Content-Type: application/json" \
-     -d '{
-       "model": "llama-3.3-70b-versatile",
-       "system_prompt": "你是一個友善的中文助手。",
-       "messages": [
-         {
-           "role": "user",
-           "content": "你好，請介紹一下自己"
-         }
-       ],
-       "temperature": 0.7
-     }'
-```
-
-### JavaScript 前端串流範例
-```javascript
-async function streamChat(message) {
-    const response = await fetch('http://localhost:8000/chat', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-            model: 'llama-3.3-70b-versatile',
-            system_prompt: '你是一個友善的助手。',
-            messages: [
-                { role: 'user', content: message }
-            ],
-            temperature: 0.7
-        })
-    });
-
-    const reader = response.body.getReader();
-    
-    while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        
-        const chunk = new TextDecoder().decode(value);
-        const lines = chunk.split('\n');
-        
-        for (const line of lines) {
-            if (line.startsWith('data: ')) {
-                const data = JSON.parse(line.substring(6));
-                if (data.content) {
-                    console.log(data.content); // 輸出串流內容
-                }
-                if (data.done) {
-                    console.log('串流完成');
-                    return;
-                }
-            }
-        }
-    }
-}
-```
-
-## 配置說明
-
-### 環境變數 (.env)
-- `GROQ_API_KEY`：Groq API 金鑰
-- `APP_HOST`：應用主機地址
-- `APP_PORT`：應用埠號
-- `DEBUG`：除錯模式
-
-### 支援的模型
-- `llama-3.3-70b-versatile`：Llama 3.3 70B（推薦）
-- `llama-3.1-70b-versatile`：Llama 3.1 70B
-- `llama-3.1-8b-instant`：Llama 3.1 8B（速度快）
-- `mixtral-8x7b-32768`：Mixtral 8x7B
-- `gemma2-9b-it`：Gemma 2 9B
-
-## 安全考量
-
-- ✅ API 金鑰存放在 .env 文件中
-- ✅ 設定 CORS 中間件
-- ✅ 輸入參數驗證
-- ✅ 錯誤處理和異常捕獲
-- ⚠️  生產環境請限制 CORS 來源網域
-
-## 疑難排解
-
-### 常見問題
-
-1. **ImportError**: 確認已安裝所需套件
-2. **API Key Error**: 檢查 .env 文件中的 GROQ_API_KEY
-3. **Port 佔用**: 修改 .env 中的 APP_PORT
-4. **CORS 錯誤**: 檢查前端請求的來源網域
-
-### 除錯模式
-```bash
-# 開啟詳細日誌
-uvicorn main:app --host 0.0.0.0 --port 8000 --reload --log-level debug
-```# hw1_mygpt
+Current backend version: 2.0.0
